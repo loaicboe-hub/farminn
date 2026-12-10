@@ -82,16 +82,20 @@ export async function handleUserPortalRoutes(req, res, pathname) {
       `INSERT INTO farms (
         slug, user_id, purpose, title_en, title_ar, description_en, description_ar,
         governorate_id, area_feddan, price, price_per_feddan, water_source, soil_type,
-        contact_name, contact_phone, contact_whatsapp, status
+        contact_name, contact_phone, contact_whatsapp, status, farm_type, irrigation_system, electricity_source, crop_category, is_quick_sale, accepts_installments, accepts_exchange, area_name_en, area_name_ar, sale_terms
       ) VALUES (
         $1, $2, $3, $4, $5, $6, $7,
         $8, $9, $10, $11, $12, $13,
-        $14, $15, $16, 'pending_review'
+        $14, $15, $16, 'pending_review', $17, $18, $19, $20, $21, $22, $23, $24, $25, $26
       )`,
       [
         slug, user.id, purpose, titleEn, titleAr, descEn, descAr,
         govId, areaFeddan, price, Math.round(price / areaFeddan), waterSource, soilType,
-        user.full_name, phone, whatsapp
+        user.full_name, phone, whatsapp,
+        ['vegetable','fruit','livestock','mixed','poultry'].includes(body.farmType) ? body.farmType : null,
+        body.irrigationSystem || null, body.electricitySource || null, body.cropCategory || null,
+        body.isQuickSale ? 1 : 0, body.acceptsInstallments ? 1 : 0, body.acceptsExchange ? 1 : 0,
+        body.areaNameEn || null, body.areaNameAr || null, JSON.stringify(Array.isArray(body.saleTerms) ? body.saleTerms : [])
       ]
     );
 

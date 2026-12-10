@@ -13,6 +13,7 @@ import { handleAuthRoutes } from './src/routes/auth.mjs';
 import { handleMarketplaceRoutes } from './src/routes/marketplace.mjs';
 import { handleUserPortalRoutes } from './src/routes/user-portal.mjs';
 import { handleAdminRoutes } from './src/routes/admin.mjs';
+import { handleParityRoutes } from './src/routes/parity.mjs';
 
 import { renderShell } from './src/views/layout.mjs';
 import {
@@ -32,6 +33,10 @@ import {
   renderUserDashboardPage
 } from './src/views/pages.mjs';
 import { renderAdminDashboard } from './src/views/admin-view.mjs';
+import {
+  renderStaticParityPage, renderSupplierApplyPage, renderHrApplyPage,
+  renderPortalParityPage, renderPartnershipDetailPage
+} from './src/views/parity-pages.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -44,6 +49,7 @@ const MIME_TYPES = {
   '.jpg': 'image/jpeg',
   '.jpeg': 'image/jpeg',
   '.svg': 'image/svg+xml',
+  '.webp': 'image/webp',
   '.pdf': 'application/pdf',
   '.txt': 'text/plain; charset=UTF-8'
 };
@@ -109,14 +115,22 @@ export async function app(req, res) {
   const pathname = parsedUrl.pathname;
   const queryParams = parsedUrl.searchParams;
 
+  if (pathname.startsWith('/storage/uploads/private/')) {
+    res.writeHead(403, { 'Content-Type': 'application/json' });
+    res.end(JSON.stringify({ error: 'Private file access denied' }));
+    return;
+  }
+
   // 1. Static Asset Serving
   if (
     pathname.startsWith('/foundation/design-system/') ||
     pathname.startsWith('/foundation/layouts/') ||
     pathname.startsWith('/storage/uploads/') ||
+    pathname.startsWith('/public/assets/') ||
     pathname.startsWith('/docs/')
   ) {
-    const safePath = path.normalize(path.join(__dirname, pathname)).replace(/^(\.\.[\/\\])+/, '');
+    const safePath = path.normalize(path.join(__dirname, pathname));
+    if (!safePath.startsWith(__dirname + path.sep)) { res.writeHead(403); res.end('Forbidden'); return; }
     if (fs.existsSync(safePath) && fs.statSync(safePath).isFile()) {
       const ext = path.extname(safePath).toLowerCase();
       res.writeHead(200, {
@@ -131,6 +145,29 @@ export async function app(req, res) {
 
   try {
     // 2. REST API Routers
+    if (pathname.startsWith('/api/') && ['POST','PUT','PATCH','DELETE'].includes(req.method)) {
+      const origin = req.headers.origin;
+      if (origin) {
+        try {
+          const originHost = new URL(origin).host;
+          if (originHost !== req.headers.host) {
+            res.writeHead(403, { 'Content-Type': 'application/json' });
+            res.end(JSON.stringify({ error: 'Cross-origin request rejected' }));
+            return;
+          }
+        } catch {
+          res.writeHead(403, { 'Content-Type': 'application/json' });
+          res.end(JSON.stringify({ error: 'Invalid origin' }));
+          return;
+        }
+      }
+      const parityHandled = await handleParityRoutes(req, res, pathname, queryParams);
+      if (parityHandled) return;
+    }
+    if (req.method === 'GET' && pathname.startsWith('/api/')) {
+      const parityHandled = await handleParityRoutes(req, res, pathname, queryParams);
+      if (parityHandled) return;
+    }
     if (pathname.startsWith('/api/auth/')) {
       const handled = await handleAuthRoutes(req, res, pathname);
       if (handled) return;
@@ -218,6 +255,11 @@ export async function app(req, res) {
          ORDER BY u.created_at DESC`
       )).rows;
       const allSettings = (await db.query('SELECT * FROM website_settings ORDER BY group_name, setting_key')).rows;
+      const adminSuppliers = (await db.query('SELECT * FROM suppliers ORDER BY created_at DESC LIMIT 200')).rows;
+      const adminHr = (await db.query('SELECT * FROM human_resources ORDER BY created_at DESC LIMIT 200')).rows;
+      const adminReports = (await db.query('SELECT * FROM content_reports ORDER BY created_at DESC LIMIT 200')).rows;
+      const adminInquiries = (await db.query('SELECT * FROM farm_inquiries ORDER BY created_at DESC LIMIT 200')).rows;
+      const adminAudit = (await db.query('SELECT * FROM security_audit_logs ORDER BY created_at DESC LIMIT 200')).rows;
 
       const adminHtml = renderAdminDashboard({
         lang: adminLang,
@@ -240,7 +282,12 @@ export async function app(req, res) {
         quickBuy: qb,
         quickSell: qs,
         users: allUsers,
-        settings: allSettings
+        settings: allSettings,
+        suppliers: adminSuppliers,
+        humanResources: adminHr,
+        reports: adminReports,
+        inquiries: adminInquiries,
+        auditLogs: adminAudit
       });
 
       res.writeHead(200, { 'Content-Type': 'text/html; charset=UTF-8' });
@@ -271,7 +318,23 @@ export async function app(req, res) {
         const suppliers = (await db.query("SELECT * FROM suppliers WHERE status = 'active' LIMIT 3")).rows;
         const hr = (await db.query("SELECT * FROM human_resources WHERE status = 'active' LIMIT 3")).rows;
 
-        const bodyHtml = renderHomePage({ lang, farms, locations, categories, suppliers, hr, settings });
+        const statsRow = (await db.query(`SELECT
+          (SELECT COUNT(*) FROM farms WHERE status='approved') AS listings,
+          (SELECT COALESCE(SUM(area_feddan),0) FROM farms WHERE status='approved') AS feddans,
+          (SELECT COUNT(*) FROM farms WHERE status='approved') + (SELECT COUNT(*) FROM farm_management_requests WHERE status='open') + (SELECT COUNT(*) FROM partnerships WHERE status='active') AS opportunities,
+          (SELECT COUNT(DISTINCT governorate_id) FROM farms WHERE status='approved') AS governorates`)).rows[0] || {};
+        const marketIndex = (await db.query(`SELECT l.slug,l.name_en,l.name_ar,
+          AVG(CASE WHEN f.purpose IN ('sale','both') AND f.area_feddan>0 THEN f.price/f.area_feddan END) AS avg_sale_per_feddan,
+          AVG(CASE WHEN f.purpose IN ('rent','both') AND f.area_feddan>0 THEN f.price/f.area_feddan END) AS avg_rent_per_feddan_year,
+          COUNT(f.id) AS listings FROM taxonomy_locations l JOIN farms f ON f.governorate_id=l.id AND f.status='approved'
+          GROUP BY l.id,l.slug,l.name_en,l.name_ar ORDER BY l.sort_order,l.name_en`)).rows;
+        const openManagement = (await db.query(`SELECT r.*,l.name_en AS gov_name_en,l.name_ar AS gov_name_ar,
+          (SELECT COUNT(*) FROM farm_management_proposals WHERE request_id=r.id) AS proposals_count
+          FROM farm_management_requests r JOIN taxonomy_locations l ON l.id=r.governorate_id
+          WHERE r.status='open' ORDER BY r.created_at DESC LIMIT 6`)).rows;
+        const bodyHtml = renderHomePage({ lang, farms, locations, categories, suppliers, hr, settings,
+          stats: { listings:Number(statsRow.listings||0), feddans:Number(statsRow.feddans||0), opportunities:Number(statsRow.opportunities||0), governorates:Number(statsRow.governorates||0) },
+          marketIndex, openManagement });
         const pageHtml = renderShell({ lang, title: lang === 'ar' ? 'سوق وإدارة المزارع' : 'Agricultural Marketplace', activeNav: 'home', user, settings, content: bodyHtml });
         res.writeHead(200, { 'Content-Type': 'text/html; charset=UTF-8' });
         res.end(pageHtml);
@@ -334,10 +397,29 @@ export async function app(req, res) {
           params.push(`%${q}%`);
           pIdx++;
         }
-        sql += ' ORDER BY f.is_featured DESC, f.created_at DESC';
+        const maxArea = parseFloat(queryParams.get('maxArea') || '0');
+        const minPrice = parseFloat(queryParams.get('minPrice') || '0');
+        const maxPrice = parseFloat(queryParams.get('maxPrice') || '0');
+        if (maxArea > 0) { sql += ` AND f.area_feddan <= $${pIdx++}`; params.push(maxArea); }
+        if (minPrice > 0) { sql += ` AND f.price >= $${pIdx++}`; params.push(minPrice); }
+        if (maxPrice > 0) { sql += ` AND f.price <= $${pIdx++}`; params.push(maxPrice); }
+        if (queryParams.get('quickSale') === '1') sql += ' AND f.is_quick_sale = 1';
+        for (const [param, column] of [['type','f.farm_type'],['water','f.water_source'],['irrigation','f.irrigation_system'],['energy','f.electricity_source'],['crop','f.crop_category']]) {
+          const values = queryParams.getAll(param).flatMap(v => v.split(',')).filter(Boolean);
+          if (values.length) { sql += ` AND ${column} IN (${values.map(() => `$${pIdx++}`).join(',')})`; params.push(...values); }
+        }
+        for (const term of queryParams.getAll('saleTerm').flatMap(v => v.split(','))) {
+          if (term === 'installments') sql += ' AND f.accepts_installments = 1';
+          else if (term === 'exchange') sql += ' AND f.accepts_exchange = 1';
+          else if (term) { sql += ` AND CAST(f.sale_terms AS TEXT) LIKE $${pIdx++}`; params.push(`%${term}%`); }
+        }
+        const areaName = queryParams.get('area');
+        if (areaName) { sql += ` AND (f.area_name_en LIKE $${pIdx} OR f.area_name_ar LIKE $${pIdx} OR f.city_en LIKE $${pIdx} OR f.city_ar LIKE $${pIdx})`; params.push(`%${areaName}%`); pIdx++; }
+        const sort = queryParams.get('sort') || 'newest';
+        sql += sort === 'price_asc' ? ' ORDER BY f.price ASC' : sort === 'price_desc' ? ' ORDER BY f.price DESC' : ' ORDER BY f.is_featured DESC, f.created_at DESC';
 
         const farms = (await db.query(sql, params)).rows;
-        const bodyHtml = renderFarmsPage({ lang, farms, total: farms.length, locations, filters: { purpose, gov, minArea, q } });
+        const bodyHtml = renderFarmsPage({ lang, farms, total: farms.length, locations, filters: { purpose, gov, minArea, maxArea, minPrice, maxPrice, q, sort, query: queryParams } });
         const pageHtml = renderShell({ lang, title: lang === 'ar' ? 'المزارع المعروضة' : 'Farm Listings', activeNav: 'farms', user, settings, content: bodyHtml });
         res.writeHead(200, { 'Content-Type': 'text/html; charset=UTF-8' });
         res.end(pageHtml);
@@ -376,16 +458,19 @@ export async function app(req, res) {
       // Farm Management (/:lang/management)
       if (subpath === '/management') {
         const locations = (await db.query('SELECT id, slug, name_en, name_ar FROM taxonomy_locations WHERE is_active = 1 ORDER BY sort_order')).rows;
-        const requests = (await db.query(
-          `SELECT r.*, l.name_en as gov_name_en, l.name_ar as gov_name_ar,
+        let mgmtSql = `SELECT r.*, l.name_en as gov_name_en, l.name_ar as gov_name_ar, l.slug as gov_slug,
                   (SELECT COUNT(*) FROM farm_management_proposals WHERE request_id = r.id) as proposals_count
-           FROM farm_management_requests r
-           JOIN taxonomy_locations l ON r.governorate_id = l.id
-           WHERE r.status = 'open'
-           ORDER BY r.created_at DESC`
-        )).rows;
-
-        const bodyHtml = renderManagementPage({ lang, requests, locations });
+           FROM farm_management_requests r JOIN taxonomy_locations l ON r.governorate_id = l.id WHERE r.status = 'open'`;
+        const mgmtParams = []; let mgmtIdx = 1;
+        for (const [param, clause] of [['gov','l.slug'],['activity','r.activity_type'],['managementType','r.management_type'],['experience','r.experience_level']]) {
+          const value = queryParams.get(param);
+          if (value && value !== 'all') { mgmtSql += ` AND ${clause} = $${mgmtIdx++}`; mgmtParams.push(value); }
+        }
+        if (Number(queryParams.get('minArea') || 0) > 0) { mgmtSql += ` AND r.area_feddan >= $${mgmtIdx++}`; mgmtParams.push(Number(queryParams.get('minArea'))); }
+        if (Number(queryParams.get('maxArea') || 0) > 0) { mgmtSql += ` AND r.area_feddan <= $${mgmtIdx++}`; mgmtParams.push(Number(queryParams.get('maxArea'))); }
+        mgmtSql += queryParams.get('sort') === 'area_asc' ? ' ORDER BY r.area_feddan ASC' : queryParams.get('sort') === 'area_desc' ? ' ORDER BY r.area_feddan DESC' : ' ORDER BY r.created_at DESC';
+        const requests = (await db.query(mgmtSql, mgmtParams)).rows;
+        const bodyHtml = renderManagementPage({ lang, requests, locations, filters: queryParams });
         const pageHtml = renderShell({ lang, title: lang === 'ar' ? 'إدارة المزارع' : 'Farm Management', activeNav: 'management', user, settings, content: bodyHtml });
         res.writeHead(200, { 'Content-Type': 'text/html; charset=UTF-8' });
         res.end(pageHtml);
@@ -395,16 +480,19 @@ export async function app(req, res) {
       // Partnerships & Investment (/:lang/partnerships)
       if (subpath === '/partnerships') {
         const locations = (await db.query('SELECT id, slug, name_en, name_ar FROM taxonomy_locations WHERE is_active = 1 ORDER BY sort_order')).rows;
-        const partnerships = (await db.query(
-          `SELECT p.*, l.name_en as gov_name_en, l.name_ar as gov_name_ar,
+        let partSql = `SELECT p.*, l.name_en as gov_name_en, l.name_ar as gov_name_ar, l.slug as gov_slug,
                   (SELECT COUNT(*) FROM partnership_applications WHERE partnership_id = p.id) as applicants_count
-           FROM partnerships p
-           JOIN taxonomy_locations l ON p.governorate_id = l.id
-           WHERE p.status = 'active'
-           ORDER BY p.created_at DESC`
-        )).rows;
-
-        const bodyHtml = renderPartnershipsPage({ lang, partnerships, locations });
+           FROM partnerships p JOIN taxonomy_locations l ON p.governorate_id = l.id WHERE p.status = 'active'`;
+        const partParams = []; let partIdx = 1;
+        for (const [param, clause] of [['gov','l.slug'],['activity','p.activity_type'],['goal','p.partnership_goal'],['partnerType','p.partner_type']]) {
+          const value = queryParams.get(param);
+          if (value && value !== 'all') { partSql += ` AND ${clause} = $${partIdx++}`; partParams.push(value); }
+        }
+        if (Number(queryParams.get('minArea') || 0) > 0) { partSql += ` AND p.area_feddan >= $${partIdx++}`; partParams.push(Number(queryParams.get('minArea'))); }
+        if (Number(queryParams.get('maxArea') || 0) > 0) { partSql += ` AND p.area_feddan <= $${partIdx++}`; partParams.push(Number(queryParams.get('maxArea'))); }
+        partSql += queryParams.get('sort') === 'area_asc' ? ' ORDER BY p.area_feddan ASC' : queryParams.get('sort') === 'area_desc' ? ' ORDER BY p.area_feddan DESC' : ' ORDER BY p.created_at DESC';
+        const partnerships = (await db.query(partSql, partParams)).rows;
+        const bodyHtml = renderPartnershipsPage({ lang, partnerships, locations, filters: queryParams });
         const pageHtml = renderShell({ lang, title: lang === 'ar' ? 'فرص الشراكة والاستثمار' : 'Partnerships & Investment', activeNav: 'partnerships', user, settings, content: bodyHtml });
         res.writeHead(200, { 'Content-Type': 'text/html; charset=UTF-8' });
         res.end(pageHtml);
@@ -433,9 +521,13 @@ export async function app(req, res) {
 
       // Suppliers Directory (/:lang/suppliers)
       if (subpath === '/suppliers') {
-        const suppliers = (await db.query("SELECT * FROM suppliers WHERE status = 'active' ORDER BY is_verified DESC, created_at DESC")).rows;
+        let supplierSql = "SELECT * FROM suppliers WHERE status = 'active'"; const supplierParams = []; let supplierIdx = 1;
+        if (queryParams.get('category') && queryParams.get('category') !== 'all') { supplierSql += ` AND category_slug = $${supplierIdx++}`; supplierParams.push(queryParams.get('category')); }
+        if (queryParams.get('q')) { supplierSql += ` AND (company_name_en LIKE $${supplierIdx} OR company_name_ar LIKE $${supplierIdx} OR description_en LIKE $${supplierIdx} OR description_ar LIKE $${supplierIdx})`; supplierParams.push(`%${queryParams.get('q')}%`); supplierIdx++; }
+        supplierSql += ' ORDER BY is_verified DESC, created_at DESC';
+        const suppliers = (await db.query(supplierSql, supplierParams)).rows;
         const categories = (await db.query("SELECT * FROM taxonomy_categories WHERE category_type = 'supplier_sector' ORDER BY sort_order")).rows;
-        const bodyHtml = renderSuppliersPage({ lang, suppliers, categories });
+        const bodyHtml = renderSuppliersPage({ lang, suppliers, categories, filters: queryParams });
         const pageHtml = renderShell({ lang, title: lang === 'ar' ? 'دليل الموردين الزراعيين' : 'Suppliers Directory', activeNav: 'suppliers', user, settings, content: bodyHtml });
         res.writeHead(200, { 'Content-Type': 'text/html; charset=UTF-8' });
         res.end(pageHtml);
@@ -444,9 +536,15 @@ export async function app(req, res) {
 
       // Human Resources (/:lang/human-resources)
       if (subpath === '/human-resources') {
-        const specialists = (await db.query("SELECT * FROM human_resources WHERE status = 'active' ORDER BY is_verified DESC, experience_years DESC")).rows;
+        let hrSql = "SELECT * FROM human_resources WHERE status = 'active' AND public_consent = 1"; const hrParams = []; let hrIdx = 1;
+        if (queryParams.get('category') && queryParams.get('category') !== 'all') { hrSql += ` AND category_slug = $${hrIdx++}`; hrParams.push(queryParams.get('category')); }
+        if (queryParams.get('employmentType') && queryParams.get('employmentType') !== 'all') { hrSql += ` AND employment_type = $${hrIdx++}`; hrParams.push(queryParams.get('employmentType')); }
+        if (Number(queryParams.get('minYears') || 0) > 0) { hrSql += ` AND experience_years >= $${hrIdx++}`; hrParams.push(Number(queryParams.get('minYears'))); }
+        if (queryParams.get('q')) { hrSql += ` AND (full_name_en LIKE $${hrIdx} OR full_name_ar LIKE $${hrIdx} OR title_en LIKE $${hrIdx} OR title_ar LIKE $${hrIdx})`; hrParams.push(`%${queryParams.get('q')}%`); hrIdx++; }
+        hrSql += ' ORDER BY is_verified DESC, experience_years DESC';
+        const specialists = (await db.query(hrSql, hrParams)).rows;
         const categories = (await db.query("SELECT * FROM taxonomy_categories WHERE category_type = 'hr_specialty' ORDER BY sort_order")).rows;
-        const bodyHtml = renderHumanResourcesPage({ lang, specialists, categories });
+        const bodyHtml = renderHumanResourcesPage({ lang, specialists, categories, filters: queryParams });
         const pageHtml = renderShell({ lang, title: lang === 'ar' ? 'الكوادر والخبراء الزراعيين' : 'Human Resources', activeNav: 'human-resources', user, settings, content: bodyHtml });
         res.writeHead(200, { 'Content-Type': 'text/html; charset=UTF-8' });
         res.end(pageHtml);
@@ -491,6 +589,60 @@ export async function app(req, res) {
         const pageHtml = renderShell({ lang, title: lang === 'ar' ? 'تسجيل الدخول' : 'Sign In', activeNav: 'signIn', user, settings, content: bodyHtml });
         res.writeHead(200, { 'Content-Type': 'text/html; charset=UTF-8' });
         res.end(pageHtml);
+        return;
+      }
+
+
+      // Parity static/apply/detail/portal routes
+      if (['/careers','/privacy','/faq'].includes(subpath)) {
+        const kind = subpath.slice(1);
+        const bodyHtml = renderStaticParityPage({ lang, kind });
+        res.writeHead(200, { 'Content-Type': 'text/html; charset=UTF-8' });
+        res.end(renderShell({ lang, title: kind, user, settings, content: bodyHtml }));
+        return;
+      }
+      if (subpath === '/suppliers/apply') {
+        const bodyHtml = renderSupplierApplyPage({ lang });
+        res.writeHead(200, { 'Content-Type': 'text/html; charset=UTF-8' });
+        res.end(renderShell({ lang, title: lang === 'ar' ? 'انضم كمورد' : 'Supplier Application', activeNav: 'suppliers', user, settings, content: bodyHtml }));
+        return;
+      }
+      if (subpath === '/human-resources/apply') {
+        const bodyHtml = renderHrApplyPage({ lang });
+        res.writeHead(200, { 'Content-Type': 'text/html; charset=UTF-8' });
+        res.end(renderShell({ lang, title: lang === 'ar' ? 'انضم للكوادر' : 'HR Application', activeNav: 'human-resources', user, settings, content: bodyHtml }));
+        return;
+      }
+      if (/^\/partnerships\/\d+$/.test(subpath)) {
+        const partnership = (await db.query(
+          `SELECT p.*, l.name_en AS gov_name_en, l.name_ar AS gov_name_ar FROM partnerships p
+           JOIN taxonomy_locations l ON l.id=p.governorate_id WHERE p.id=$1 AND p.status='active'`,
+          [subpath.split('/')[2]]
+        )).rows[0];
+        if (!partnership) { res.writeHead(404, { 'Content-Type': 'text/html; charset=UTF-8' }); res.end(renderShell({ lang, title: 'Not Found', user, settings, content: '<div class="container" style="padding-block:4rem"><h1>Not Found</h1></div>' })); return; }
+        const bodyHtml = renderPartnershipDetailPage({ lang, partnership });
+        res.writeHead(200, { 'Content-Type': 'text/html; charset=UTF-8' });
+        res.end(renderShell({ lang, title: lang === 'ar' ? partnership.title_ar : partnership.title_en, activeNav: 'partnerships', user, settings, content: bodyHtml }));
+        return;
+      }
+      if (subpath.startsWith('/my/')) {
+        if (!user) { res.writeHead(302, { Location: `/${lang}/sign-in?redirect=${encodeURIComponent(`/${lang}${subpath}`)}` }); res.end(); return; }
+        const section = subpath.replace('/my/', '');
+        const locations = (await db.query('SELECT id, slug, name_en, name_ar FROM taxonomy_locations WHERE is_active = 1 ORDER BY sort_order')).rows;
+        let data = { items: [] };
+        if (section === 'favorites') data.items = (await db.query(`SELECT f.* FROM farm_favorites x JOIN farms f ON f.id=x.farm_id WHERE x.user_id=$1 ORDER BY x.created_at DESC`, [user.id])).rows;
+        else if (section === 'compare') data.items = (await db.query(`SELECT f.* FROM farm_compare_items x JOIN farms f ON f.id=x.farm_id WHERE x.user_id=$1 ORDER BY x.created_at ASC`, [user.id])).rows;
+        else if (section === 'alerts') data.items = (await db.query('SELECT * FROM saved_search_alerts WHERE user_id=$1 ORDER BY created_at DESC', [user.id])).rows;
+        else if (section === 'notifications') data.items = (await db.query('SELECT * FROM user_notifications WHERE user_id=$1 ORDER BY created_at DESC LIMIT 100', [user.id])).rows;
+        else if (section === 'professional') data.profile = (await db.query('SELECT * FROM professional_profiles WHERE user_id=$1', [user.id])).rows[0] || null;
+        else if (section === 'management') {
+          data.items = (await db.query('SELECT * FROM farm_management_requests WHERE owner_id=$1 ORDER BY created_at DESC', [user.id])).rows;
+          for (const item of data.items) item.proposals = (await db.query('SELECT * FROM farm_management_proposals WHERE request_id=$1 ORDER BY created_at DESC', [item.id])).rows;
+        } else if (section === 'proposals') data.items = (await db.query('SELECT * FROM farm_management_proposals WHERE manager_id=$1 ORDER BY created_at DESC', [user.id])).rows;
+        else if (section === 'partnerships') data.items = (await db.query('SELECT * FROM partnerships WHERE user_id=$1 ORDER BY created_at DESC', [user.id])).rows;
+        const bodyHtml = renderPortalParityPage({ lang, section, user, locations, data });
+        res.writeHead(200, { 'Content-Type': 'text/html; charset=UTF-8' });
+        res.end(renderShell({ lang, title: lang === 'ar' ? 'حسابي' : 'My Account', activeNav: 'myDashboard', user, settings, content: bodyHtml }));
         return;
       }
 

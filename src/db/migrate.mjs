@@ -1,6 +1,86 @@
 import { db } from './index.mjs';
 import { hashPassword } from '../utils/auth-crypto.mjs';
 
+
+async function addSqliteColumn(table, column, definition) {
+  const cols = (await db.query(`PRAGMA table_info(${table})`)).rows;
+  if (!cols.some(c => c.name === column)) {
+    await db.exec(`ALTER TABLE ${table} ADD COLUMN ${column} ${definition}`);
+  }
+}
+
+async function runSqliteParityMigration() {
+  const columns = [
+    ['farms','farm_type','TEXT'], ['farms','area_name_en','TEXT'], ['farms','area_name_ar','TEXT'],
+    ['farms','is_quick_sale','INTEGER NOT NULL DEFAULT 0'], ['farms','sale_terms',"TEXT NOT NULL DEFAULT '[]'"],
+    ['farms','crop_category','TEXT'], ['farms','accepts_installments','INTEGER NOT NULL DEFAULT 0'],
+    ['farms','accepts_exchange','INTEGER NOT NULL DEFAULT 0'],
+    ['farm_management_requests','activity_type','TEXT'], ['farm_management_requests','management_type','TEXT'],
+    ['farm_management_requests','experience_level','TEXT'], ['farm_management_requests','current_state','TEXT'],
+    ['farm_management_requests','expectations','TEXT'],
+    ['farm_management_proposals','experience_specialization','TEXT'], ['farm_management_proposals','previous_farms','TEXT'],
+    ['farm_management_proposals','availability','TEXT'], ['farm_management_proposals','references_text','TEXT'],
+    ['farm_management_proposals','updated_at',"TEXT NOT NULL DEFAULT (datetime('now'))"],
+    ['partnerships','activity_type','TEXT'], ['partnerships','partnership_goal','TEXT'],
+    ['partnerships','partner_type','TEXT'], ['partnerships','updated_at',"TEXT NOT NULL DEFAULT (datetime('now'))"],
+    ['quick_buy_requests','desired_details','TEXT'], ['quick_buy_requests','assets_json',"TEXT NOT NULL DEFAULT '[]'"],
+    ['quick_buy_requests','assets_subtotal','REAL NOT NULL DEFAULT 0'],
+    ['quick_buy_requests','accepts_installments','INTEGER NOT NULL DEFAULT 0'],
+    ['quick_buy_requests','accepts_exchange','INTEGER NOT NULL DEFAULT 0'],
+    ['quick_sell_requests','activity_type','TEXT'], ['quick_sell_requests','water_source','TEXT'],
+    ['suppliers','contact_name','TEXT'], ['suppliers','privacy_consent','INTEGER NOT NULL DEFAULT 0'],
+    ['suppliers','updated_at',"TEXT NOT NULL DEFAULT (datetime('now'))"],
+    ['human_resources','employment_type','TEXT'], ['human_resources','qualification','TEXT'],
+    ['human_resources','work_history','TEXT'], ['human_resources','email','TEXT'],
+    ['human_resources','cv_media_id','INTEGER'], ['human_resources','photo_media_id','INTEGER'],
+    ['human_resources','public_consent','INTEGER NOT NULL DEFAULT 0'],
+    ['human_resources','updated_at',"TEXT NOT NULL DEFAULT (datetime('now'))"]
+  ];
+  for (const [table, column, definition] of columns) await addSqliteColumn(table, column, definition);
+  await db.exec(`
+    CREATE TABLE IF NOT EXISTS farm_favorites (
+      id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      farm_id INTEGER NOT NULL REFERENCES farms(id) ON DELETE CASCADE,
+      created_at TEXT NOT NULL DEFAULT (datetime('now')), UNIQUE(user_id, farm_id)
+    );
+    CREATE TABLE IF NOT EXISTS farm_compare_items (
+      id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      farm_id INTEGER NOT NULL REFERENCES farms(id) ON DELETE CASCADE,
+      created_at TEXT NOT NULL DEFAULT (datetime('now')), UNIQUE(user_id, farm_id)
+    );
+    CREATE TABLE IF NOT EXISTS saved_search_alerts (
+      id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER REFERENCES users(id) ON DELETE CASCADE,
+      phone TEXT, email TEXT, criteria_json TEXT NOT NULL DEFAULT '{}', is_active INTEGER NOT NULL DEFAULT 1,
+      created_at TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+    CREATE TABLE IF NOT EXISTS farm_visit_requests (
+      id INTEGER PRIMARY KEY AUTOINCREMENT, farm_id INTEGER NOT NULL REFERENCES farms(id) ON DELETE CASCADE,
+      user_id INTEGER REFERENCES users(id) ON DELETE SET NULL, name TEXT NOT NULL, phone TEXT NOT NULL,
+      preferred_at TEXT, message TEXT, status TEXT NOT NULL DEFAULT 'new',
+      created_at TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+    CREATE TABLE IF NOT EXISTS content_reports (
+      id INTEGER PRIMARY KEY AUTOINCREMENT, reporter_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
+      resource_type TEXT NOT NULL, resource_id TEXT NOT NULL, reason TEXT NOT NULL, details TEXT,
+      status TEXT NOT NULL DEFAULT 'new', created_at TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+    CREATE TABLE IF NOT EXISTS user_notifications (
+      id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      title_en TEXT NOT NULL, title_ar TEXT NOT NULL, body_en TEXT, body_ar TEXT, link_path TEXT,
+      read_at TEXT, created_at TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+    CREATE INDEX IF NOT EXISTS idx_user_notifications_user_created ON user_notifications(user_id, created_at DESC);
+    CREATE TABLE IF NOT EXISTS professional_profiles (
+      id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER NOT NULL UNIQUE REFERENCES users(id) ON DELETE CASCADE,
+      headline_en TEXT, headline_ar TEXT, specialization TEXT, experience_years INTEGER NOT NULL DEFAULT 0,
+      experience_level TEXT, previous_farms TEXT, availability TEXT, references_text TEXT,
+      governorate_id INTEGER REFERENCES taxonomy_locations(id) ON DELETE SET NULL,
+      status TEXT NOT NULL DEFAULT 'pending_review', created_at TEXT NOT NULL DEFAULT (datetime('now')),
+      updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+  `);
+}
+
 export async function runMigrations() {
   await db.init();
   console.log('[FARMINN Migration] Running database migrations...');
@@ -13,10 +93,12 @@ export async function runMigrations() {
     
     const sql1 = fs.readFileSync(path.join(config.rootDir, 'foundation/database/postgresql/001_core_schema.sql'), 'utf8');
     const sql2 = fs.readFileSync(path.join(config.rootDir, 'foundation/database/postgresql/002_farminn_marketplace.sql'), 'utf8');
+    const sql3 = fs.readFileSync(path.join(config.rootDir, 'foundation/database/postgresql/003_farminn_parity.sql'), 'utf8');
     
     await db.exec(sql1);
     await db.exec(sql2);
-    console.log('[FARMINN Migration] Applied 001_core_schema.sql and 002_farminn_marketplace.sql to PostgreSQL successfully.');
+    await db.exec(sql3);
+    console.log('[FARMINN Migration] Applied PostgreSQL migrations 001, 002 and additive parity migration 003 successfully.');
   } else {
     // In SQLite dev mode, create standard compatible schema
     await db.exec(`
@@ -369,6 +451,7 @@ export async function runMigrations() {
         created_at TEXT NOT NULL DEFAULT (datetime('now'))
       );
     `);
+    await runSqliteParityMigration();
     console.log('[FARMINN Migration] SQLite development schema initialized successfully.');
   }
 

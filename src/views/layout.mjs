@@ -15,6 +15,8 @@ export function renderShell({ lang = 'en', title = 'FARMINN', activeNav = '', us
   const whatsapp = settings.whatsapp_number || '+201004491026';
   const cleanWhatsapp = whatsapp.replace(/[^0-9]/g, '');
   const email = settings.contact_email || 'info@farminn.com';
+  const logoUrl = settings.logo_url || '/public/assets/farminn-logo.svg';
+  const faviconUrl = settings.favicon_url || logoUrl;
   const address = isRtl ? (settings.address_ar || 'طريق مصر إسكندرية الصحراوي، مصر') : (settings.address_en || 'Cairo-Alexandria Desert Road, Egypt');
 
   const navItems = [
@@ -26,6 +28,11 @@ export function renderShell({ lang = 'en', title = 'FARMINN', activeNav = '', us
     { key: 'suppliers', href: `/${lang}/suppliers`, label: isRtl ? 'الموردين' : 'Suppliers', icon: '<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M20 6h-4V4c0-1.11-.89-2-2-2h-4c-1.11 0-2 .89-2 2v2H4c-1.11 0-1.99.89-1.99 2L2 19c0 1.11.89 2 2 2h16c1.11 0 2-.89 2-2V8c0-1.11-.89-2-2-2zm-6 0h-4V4h4v2z"/></svg>' },
     { key: 'human-resources', href: `/${lang}/human-resources`, label: isRtl ? 'الكوادر الزراعية' : 'Human Resources', icon: '<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5c-1.66 0-3 1.34-3 3s1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5C6.34 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z"/></svg>' }
   ];
+
+  navItems.push(
+    { key: 'how-it-works', href: `/${lang}#how-it-works`, label: isRtl ? 'كيف نعمل' : 'How It Works', icon: '' },
+    { key: 'list-farm', href: `/${lang}/my/farms/new`, label: isRtl ? 'اعرض مزرعتك' : 'List Your Farm', icon: '' }
+  );
 
   const userActionHtml = user
     ? `
@@ -58,6 +65,8 @@ export function renderShell({ lang = 'en', title = 'FARMINN', activeNav = '', us
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>${escapeHtml(title)} · ${escapeHtml(brandName)}</title>
   <meta name="description" content="${escapeHtml(tagline)}">
+  <link rel="icon" type="image/svg+xml" href="${escapeHtml(faviconUrl)}">
+  <link rel="apple-touch-icon" href="${escapeHtml(faviconUrl)}">
   
   <!-- Design System -->
   <link rel="stylesheet" href="/foundation/design-system/tokens.css">
@@ -113,6 +122,10 @@ export function renderShell({ lang = 'en', title = 'FARMINN', activeNav = '', us
       border-radius: 12px;
       flex-shrink: 0;
     }
+    .brand-logo-surface { display:inline-flex; align-items:center; justify-content:center; inline-size:58px; block-size:44px; padding:3px 5px; background:#fff; border:1px solid var(--color-border); border-radius:12px; flex-shrink:0; overflow:hidden; }
+    .brand-logo-surface img { inline-size:100%; block-size:100%; object-fit:contain; display:block; }
+    .brand-logo-surface--footer { inline-size:86px; block-size:62px; border-radius:14px; }
+    .floating-whatsapp { position:fixed; inset-inline-end:18px; inset-block-end:18px; z-index:1100; inline-size:54px; block-size:54px; border-radius:50%; background:#25d366; color:#fff; display:flex; align-items:center; justify-content:center; box-shadow:0 10px 28px rgba(0,0,0,.24); }
     .brand-title {
       font-size: 1.45rem;
       font-weight: 800;
@@ -578,11 +591,7 @@ export function renderShell({ lang = 'en', title = 'FARMINN', activeNav = '', us
       <div class="farminn-header-inner">
         <!-- Brand Logo -->
         <a href="/${lang}" class="brand-link" title="${escapeHtml(brandName)}">
-          <span class="brand-icon">
-            <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor">
-              <path d="M17 8C8 10 5.9 16.17 3.82 21.34l1.89.66.95-2.3c.48.17.98.3 1.34.3C19 20 22 3 22 3c-1 2-8 2.25-13 3.25S2 11.5 2 13.5s1.75 3.75 1.75 3.75C7 8 17 8 17 8z"/>
-            </svg>
-          </span>
+<span class="brand-logo-surface"><img src="${escapeHtml(logoUrl)}" alt="${escapeHtml(brandName)}" width="117" height="82"></span>
           <div>
             <span class="brand-title">${escapeHtml(brandName)}</span>
             <span class="brand-sub">${isRtl ? 'سوق وإدارة المزارع' : 'Farms Marketplace & Management'}</span>
@@ -626,11 +635,7 @@ export function renderShell({ lang = 'en', title = 'FARMINN', activeNav = '', us
     <!-- Drawer Header -->
     <div class="mobile-drawer-header">
       <div style="display: flex; align-items: center; gap: 8px;">
-        <span style="display: flex; align-items: center; justify-content: center; width: 34px; height: 34px; background: var(--color-primary); color: #fff; border-radius: 8px;">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
-            <path d="M17 8C8 10 5.9 16.17 3.82 21.34l1.89.66.95-2.3c.48.17.98.3 1.34.3C19 20 22 3 22 3c-1 2-8 2.25-13 3.25S2 11.5 2 13.5s1.75 3.75 1.75 3.75C7 8 17 8 17 8z"/>
-          </svg>
-        </span>
+<span class="brand-logo-surface" style="inline-size:48px;block-size:36px;"><img src="${escapeHtml(logoUrl)}" alt="${escapeHtml(brandName)}" width="117" height="82"></span>
         <strong style="font-size: 1.2rem; color: var(--color-secondary); font-weight: 800;">
           ${escapeHtml(brandName)}
         </strong>
@@ -695,6 +700,7 @@ export function renderShell({ lang = 'en', title = 'FARMINN', activeNav = '', us
       <div class="grid grid--cols-4" style="gap: var(--space-6);">
         <!-- Column 1: Brand -->
         <div class="stack" style="gap: var(--space-3);">
+          <span class="brand-logo-surface brand-logo-surface--footer"><img src="${escapeHtml(logoUrl)}" alt="${escapeHtml(brandName)}" width="117" height="82"></span>
           <strong style="font-size: 1.5rem; color: #ffffff;">${escapeHtml(brandName)}</strong>
           <p style="font-size: 0.9rem; line-height: 1.6; color: #c0d8c0;">
             ${escapeHtml(tagline)}
@@ -719,6 +725,11 @@ export function renderShell({ lang = 'en', title = 'FARMINN', activeNav = '', us
             <li><a href="/${lang}/partnerships">${isRtl ? 'فرص الشراكة والاستثمار' : 'Joint Ventures & Investment'}</a></li>
             <li><a href="/${lang}/quick-buy">${isRtl ? 'شراء سريع مع أصول' : 'Quick Buy with Assets'}</a></li>
             <li><a href="/${lang}/quick-sell">${isRtl ? 'بيع سريع مع تسهيلات' : 'Quick Sell Assisted'}</a></li>
+            <li><a href="/${lang}#market-insights">${isRtl ? 'مؤشرات السوق' : 'Market Indicators'}</a></li>
+            <li><a href="/${lang}/my/management/new">${isRtl ? 'اطلب مدير مزرعة' : 'Request a Manager'}</a></li>
+            <li><a href="/${lang}/management">${isRtl ? 'طلبات الإدارة المفتوحة' : 'Open Management Requests'}</a></li>
+            <li><a href="/${lang}/my/professional">${isRtl ? 'انضم كمدير' : 'Join as Manager'}</a></li>
+            <li><a href="/${lang}/my">${isRtl ? 'بوابة أصحاب المزارع' : 'Farm Owners Portal'}</a></li>
           </ul>
         </div>
 
@@ -732,7 +743,10 @@ export function renderShell({ lang = 'en', title = 'FARMINN', activeNav = '', us
             <li><a href="/${lang}/human-resources">${isRtl ? 'الكوادر والمهندسين الزراعيين' : 'Agronomists & Experts'}</a></li>
             <li><a href="/${lang}/about">${isRtl ? 'عن منصة فارم إن' : 'About FARMINN'}</a></li>
             <li><a href="/${lang}/contact">${isRtl ? 'اتصل بنا والمعاينة' : 'Contact & Inspection'}</a></li>
-            <li><a href="/${lang}/terms">${isRtl ? 'الشروط والأحكام والخصوصية' : 'Terms & Privacy'}</a></li>
+            <li><a href="/${lang}/careers">${isRtl ? 'الوظائف' : 'Careers'}</a></li>
+            <li><a href="/${lang}/terms">${isRtl ? 'الشروط والأحكام' : 'Terms'}</a></li>
+            <li><a href="/${lang}/privacy">${isRtl ? 'سياسة الخصوصية' : 'Privacy Policy'}</a></li>
+            <li><a href="/${lang}/faq">${isRtl ? 'الأسئلة الشائعة' : 'FAQ'}</a></li>
           </ul>
         </div>
 
@@ -760,6 +774,7 @@ export function renderShell({ lang = 'en', title = 'FARMINN', activeNav = '', us
       </div>
     </div>
   </footer>
+  ${cleanWhatsapp ? `<a class="floating-whatsapp" href="https://wa.me/${cleanWhatsapp}" target="_blank" rel="noopener" aria-label="${isRtl ? 'تواصل عبر واتساب' : 'Chat on WhatsApp'}"><svg width="28" height="28" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12.04 2c-5.46 0-9.91 4.45-9.91 9.91 0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38c1.45.79 3.08 1.21 4.74 1.21 5.46 0 9.91-4.45 9.91-9.91 0-2.65-1.03-5.14-2.9-7.01A9.816 9.816 0 0012.04 2z"/></svg></a>` : ''}
 
   <!-- Script for Language Switch, Logout, and Mobile Menu Drawer -->
   <script>

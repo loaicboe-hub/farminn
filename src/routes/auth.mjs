@@ -62,7 +62,7 @@ export async function handleAuthRoutes(req, res, pathname) {
       }
 
       // Update last login
-      await db.query("UPDATE users SET last_login_at = datetime('now') WHERE id = $1", [user.id]);
+      await db.query("UPDATE users SET last_login_at = NOW() WHERE id = $1", [user.id]);
 
       // Create session
       const { rawToken, ttlSeconds } = await createSession(user.id, rememberMe, req);
@@ -135,7 +135,7 @@ export async function handleAuthRoutes(req, res, pathname) {
       const passHash = hashPassword(password);
       const insertRes = await db.query(
         `INSERT INTO users (full_name, email, mobile_number, password_hash, role_id, account_type, preferred_language, is_active, email_verified_at)
-         VALUES ($1, $2, $3, $4, $5, $6, 'en', 1, datetime('now'))`,
+         VALUES ($1, $2, $3, $4, $5, $6, 'en', 1, NOW())`,
         [fullName, email, mobile, passHash, roleId, accountType]
       );
 

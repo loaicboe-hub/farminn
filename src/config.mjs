@@ -73,6 +73,13 @@ export const config = {
   authCookieName: process.env.AUTH_COOKIE_NAME || 'farminn_session',
   cookieSecure: process.env.COOKIE_SECURE === 'true',
   allowPublicRegistration: process.env.ALLOW_PUBLIC_REGISTRATION !== 'false', // Enabled for FARMINN marketplace
+  adminBootstrap: {
+    email: process.env.ADMIN_EMAIL || '',
+    password: process.env.ADMIN_PASSWORD || '',
+    name: process.env.ADMIN_NAME || 'Farm INN Administrator',
+    mobile: process.env.ADMIN_MOBILE || ''
+  },
+  seedSampleData: process.env.SEED_SAMPLE_DATA === 'true' && (process.env.APP_ENV || 'development') !== 'production',
   
   // Directories
   rootDir,

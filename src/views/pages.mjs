@@ -5,7 +5,7 @@ function formatEgp(val) {
   return Number(val).toLocaleString('en-US');
 }
 
-export function renderHomePage({ lang, farms = [], locations = [], categories = [], suppliers = [], hr = [], settings = {} }) {
+export function renderHomePage({ lang, farms = [], locations = [], categories = [], suppliers = [], hr = [], settings = {}, stats = {}, marketIndex = [], openManagement = [] }) {
   const isRtl = lang === 'ar';
 
   return `
@@ -24,6 +24,17 @@ export function renderHomePage({ lang, farms = [], locations = [], categories = 
           <p style="font-size: clamp(1rem, 2vw, 1.15rem); color: #d4ebd4; line-height: 1.6; margin: 0;">
             ${isRtl ? 'منصة فارم إن تجمع بين أصحاب المزارع والمستثمرين ومديري المزارع المحترفين وكبرى شركات التوريدات الزراعية في بيئة موثقة وشفافة.' : 'Connect directly with verified farm owners, certified agronomists, joint venture investors, and equipment suppliers.'}
           </p>
+        </div>
+
+        <div class="grid grid--cols-2" style="gap:1rem">
+          <a href="/${lang}/quick-buy" class="card" style="text-decoration:none;background:#fff">
+            <strong>${isRtl ? 'شراء سريع' : 'Quick Buy'}</strong>
+            <span style="display:block;color:var(--color-text-muted)">${isRtl ? 'أخبرنا بالمزرعة المطلوبة والكاش والأصول المتاحة للمبادلة.' : 'Tell us the farm you want, available cash and exchange assets.'}</span>
+          </a>
+          <a href="/${lang}/quick-sell" class="card" style="text-decoration:none;background:#fff">
+            <strong>${isRtl ? 'بيع سريع' : 'Quick Sell'}</strong>
+            <span style="display:block;color:var(--color-text-muted)">${isRtl ? 'طلب مساعدة لبيع مزرعتك مع تقسيط أو مبادلة.' : 'Request assisted sale with installments or exchange.'}</span>
+          </a>
         </div>
 
         <!-- Hero Search Filter Box with Keyword Search, Purpose, Governorate, and Area -->
@@ -61,8 +72,16 @@ export function renderHomePage({ lang, farms = [], locations = [], categories = 
               <input type="number" name="minArea" placeholder="${isRtl ? 'مثال: 10' : 'e.g. 10'}" class="form-control" min="0">
             </div>
 
+            <div class="form-group" style="margin:0"><label>${isRtl ? 'نوع المزرعة' : 'Farm type'}</label>
+              <select name="type" class="form-control"><option value="">${isRtl ? 'كل الأنواع' : 'All types'}</option>
+              <option value="vegetable">${isRtl ? 'خضروات' : 'Vegetables'}</option><option value="fruit">${isRtl ? 'فاكهة' : 'Fruit'}</option>
+              <option value="livestock">${isRtl ? 'إنتاج حيواني' : 'Livestock'}</option><option value="mixed">${isRtl ? 'مختلطة' : 'Mixed'}</option>
+              <option value="poultry">${isRtl ? 'دواجن' : 'Poultry'}</option></select></div>
+            <div class="form-group" style="margin:0"><label>${isRtl ? 'أقصى مساحة (فدان)' : 'Max area (feddan)'}</label><input type="number" name="maxArea" min="0" class="form-control"></div>
+            <div class="form-group" style="margin:0"><label>${isRtl ? 'الميزانية من (جنيه)' : 'Budget from (EGP)'}</label><input type="number" name="minPrice" min="0" class="form-control"></div>
+            <div class="form-group" style="margin:0"><label>${isRtl ? 'الميزانية إلى (جنيه)' : 'Budget to (EGP)'}</label><input type="number" name="maxPrice" min="0" class="form-control"></div>
             <div class="hero-filter-actions">
-              <button type="submit" class="btn btn--primary" style="width: 100%; height: 44px; font-weight: 700; font-size: 1rem; background: var(--color-accent); border-color: var(--color-accent);">
+              <button type="submit" class="btn btn--primary" style="width: ${formatEgp(stats.listings || 0)}; height: 44px; font-weight: 700; font-size: 1rem; background: var(--color-accent); border-color: var(--color-accent);">
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M15.5 14h-.79l-.28-.27A6.471 6.471 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg>
                 ${isRtl ? 'بحث في المزارع' : 'Search Farms'}
               </button>
@@ -99,6 +118,14 @@ export function renderHomePage({ lang, farms = [], locations = [], categories = 
           </a>
         </div>
 
+        <div class="cluster" style="gap:.5rem;flex-wrap:wrap">
+          <a class="btn btn--sm btn--primary" href="/${lang}/farms">${isRtl ? 'الكل' : 'All'}</a>
+          <a class="btn btn--sm btn--outline" href="/${lang}/farms?listing=sale">${isRtl ? 'للبيع' : 'For sale'}</a>
+          <a class="btn btn--sm btn--outline" href="/${lang}/farms?listing=rent">${isRtl ? 'للإيجار' : 'For rent'}</a>
+          <a class="btn btn--sm btn--ghost" href="/${lang}/farms?sort=newest">${isRtl ? 'الأحدث' : 'Newest'}</a>
+          <a class="btn btn--sm btn--ghost" href="/${lang}/farms?sort=price_asc">${isRtl ? 'السعر: من الأقل' : 'Price low to high'}</a>
+          <a class="btn btn--sm btn--ghost" href="/${lang}/farms?sort=price_desc">${isRtl ? 'السعر: من الأعلى' : 'Price high to low'}</a>
+        </div>
         <div class="grid grid--cols-3" style="gap: var(--space-6);">
           ${farms.slice(0, 6).map(f => {
             const purposeClass = f.purpose === 'sale' ? 'purpose--sale' : f.purpose === 'rent' ? 'purpose--rent' : 'purpose--both';
@@ -167,30 +194,48 @@ export function renderHomePage({ lang, farms = [], locations = [], categories = 
     <section style="background: #ffffff; border-bottom: 1px solid var(--color-border); padding-block: var(--space-6);">
       <div class="container grid grid--cols-4" style="text-align: center; gap: var(--space-4);">
         <div>
-          <div style="font-size: 2.2rem; font-weight: 800; color: var(--color-primary); line-height: 1;">500+</div>
+          <div style="font-size: 2.2rem; font-weight: 800; color: var(--color-primary); line-height: 1;">${formatEgp(stats.feddans || 0)}</div>
           <div style="font-size: 0.88rem; color: var(--color-text-muted); font-weight: 600; margin-top: 4px;">
-            ${isRtl ? 'فدان معروض وموثق' : 'Feddans Listed'}
+            ${isRtl ? 'فدان في إعلانات معتمدة' : 'Feddans in approved listings'}
           </div>
         </div>
         <div>
-          <div style="font-size: 2.2rem; font-weight: 800; color: var(--color-primary); line-height: 1;">100%</div>
+          <div style="font-size: 2.2rem; font-weight: 800; color: var(--color-primary); line-height: 1;">${formatEgp(stats.listings || 0)}</div>
           <div style="font-size: 0.88rem; color: var(--color-text-muted); font-weight: 600; margin-top: 4px;">
-            ${isRtl ? 'معاينة وفحص أوراق الملكية' : 'Verified Legal Status'}
+            ${isRtl ? 'إعلان مزرعة منشور' : 'Published farm listings'}
           </div>
         </div>
         <div>
-          <div style="font-size: 2.2rem; font-weight: 800; color: var(--color-primary); line-height: 1;">15+</div>
+          <div style="font-size: 2.2rem; font-weight: 800; color: var(--color-primary); line-height: 1;">${formatEgp(stats.opportunities || 0)}</div>
           <div style="font-size: 0.88rem; color: var(--color-text-muted); font-weight: 600; margin-top: 4px;">
-            ${isRtl ? 'استشاري وخبير زراعي معتمد' : 'Certified Agronomists'}
+            ${isRtl ? 'فرصة منشورة' : 'Published opportunities'}
           </div>
         </div>
         <div>
-          <div style="font-size: 2.2rem; font-weight: 800; color: var(--color-primary); line-height: 1;">8</div>
+          <div style="font-size: 2.2rem; font-weight: 800; color: var(--color-primary); line-height: 1;">${formatEgp(stats.governorates || 0)}</div>
           <div style="font-size: 0.88rem; color: var(--color-text-muted); font-weight: 600; margin-top: 4px;">
-            ${isRtl ? 'محافظات ومناطق استصلاح' : 'Agricultural Zones Covered'}
+            ${isRtl ? 'محافظات بها إعلانات' : 'Governorates with listings'}
           </div>
         </div>
       </div>
+    </section>
+
+    <section class="container" style="padding-block:3rem">
+      <div class="grid grid--cols-2" style="gap:2rem;align-items:center">
+        <div><span class="brand-logo-surface" style="display:inline-flex;inline-size:86px;block-size:62px;background:#fff;border:1px solid var(--color-border);border-radius:14px;padding:4px 6px"><img src="${escapeHtml(settings.logo_url || '/public/assets/farminn-logo.svg')}" alt="Farm INN" width="117" height="82" style="inline-size:100%;block-size:100%;object-fit:contain"></span>
+        <h2>${isRtl ? 'عن فارم إن ومراجعة ما قبل النشر' : 'About Farm INN and review before publishing'}</h2>
+        <p>${isRtl ? 'تُراجع المزارع وطلبات الإدارة والشراكات والموردون والكوادر قبل ظهورها علنًا، ولا تُعرض أرقام إلا من بيانات حقيقية في قاعدة البيانات.' : 'Farms, management and partnership requests, suppliers and HR profiles are reviewed before public display, and statistics come only from real database records.'}</p></div>
+        <div class="grid grid--cols-3" style="gap:1rem">
+          <a class="card" href="/${lang}/farms" style="text-decoration:none"><strong>${isRtl ? 'مشترون ومستأجرون' : 'Buyers & renters'}</strong><span style="display:block">${isRtl ? 'ابحث وقارن واطلب معاينة' : 'Search, compare and request visits'}</span></a>
+          <a class="card" href="/${lang}/my/farms/new" style="text-decoration:none"><strong>${isRtl ? 'أصحاب مزارع' : 'Farm owners'}</strong><span style="display:block">${isRtl ? 'اعرض مزرعتك أو اطلب مديرًا' : 'List a farm or request a manager'}</span></a>
+          <a class="card" href="/${lang}/my/professional" style="text-decoration:none"><strong>${isRtl ? 'مديرون ومهنيون' : 'Managers & professionals'}</strong><span style="display:block">${isRtl ? 'أنشئ ملفك وقدم عروض إدارة' : 'Create a profile and submit proposals'}</span></a>
+        </div>
+      </div>
+      <div class="grid grid--cols-2" style="gap:1rem;margin-top:2rem">
+        <div class="card"><h3>${isRtl ? 'لأصحاب المزارع' : 'For farm owners'}</h3><p>${isRtl ? 'اطلب إدارة أو إشرافًا واستقبل عروضًا بخبرات ومراجع.' : 'Request management or supervision and receive proposals with experience and references.'}</p><a class="btn btn--primary btn--sm" href="/${lang}/my/management/new">${isRtl ? 'اطلب مديرًا' : 'Request a manager'}</a></div>
+        <div class="card"><h3>${isRtl ? 'للمديرين' : 'For managers'}</h3><p>${isRtl ? 'تصفح الطلبات المفتوحة وقدم عرضك وتابع حالته.' : 'Browse open requests, submit a proposal and track its status.'}</p><a class="btn btn--outline btn--sm" href="/${lang}/management">${isRtl ? 'الطلبات المفتوحة' : 'Open requests'}</a></div>
+      </div>
+      ${openManagement.length ? `<h3 style="margin-top:2rem">${isRtl ? 'طلبات إدارة مفتوحة' : 'Open management requests'}</h3><div class="grid grid--cols-3" style="gap:1rem">${openManagement.map(r => `<article class="card"><strong>${escapeHtml(isRtl ? r.title_ar : r.title_en)}</strong><div>${escapeHtml(isRtl ? r.gov_name_ar : r.gov_name_en)} · ${r.area_feddan} ${isRtl ? 'فدان' : 'feddan'}</div><div>${r.proposals_count || 0} ${isRtl ? 'عرض' : 'proposals'}</div><a href="/${lang}/management">${isRtl ? 'التفاصيل وتقديم عرض' : 'Details and propose'}</a></article>`).join('')}</div>` : ''}
     </section>
 
     <!-- Core Platform Modules Showcase -->
@@ -323,6 +368,28 @@ export function renderHomePage({ lang, farms = [], locations = [], categories = 
             </p>
           </div>
         </div>
+        <div style="margin-top:2rem">
+          <div class="cluster" role="tablist" style="gap:.5rem">
+            ${[['buyers',isRtl?'المشترون والمستأجرون':'Buyers & renters'],['owners',isRtl?'أصحاب المزارع':'Farm owners'],['managers',isRtl?'المديرون':'Managers']].map(([key,label],idx)=>`<button type="button" class="btn btn--sm ${idx===0?'btn--primary':'btn--outline'}" data-how-tab="${key}">${label}</button>`).join('')}
+          </div>
+          ${[
+            ['buyers',[isRtl?'ابحث بالمحافظة والنوع والمساحة والميزانية':'Search by governorate, type, area and budget',isRtl?'قارن المزارع واحفظ المفضلة':'Compare farms and save favorites',isRtl?'تواصل أو اطلب معاينة':'Inquire or request a visit',isRtl?'تحقق قانونيًا وفنيًا قبل التعاقد':'Complete legal and technical checks before contracting']],
+            ['owners',[isRtl?'أنشئ حسابك برقم الموبايل':'Create your account by mobile',isRtl?'أضف المزرعة أو طلب الإدارة':'Add a farm or management request',isRtl?'انتظر مراجعة ما قبل النشر':'Wait for pre-publication review',isRtl?'استقبل الطلبات والعروض وتابعها':'Receive and manage inquiries and proposals']],
+            ['managers',[isRtl?'أنشئ ملفك المهني':'Create your professional profile',isRtl?'تصفح طلبات الإدارة المفتوحة':'Browse open management requests',isRtl?'قدم خبرتك ومزارعك السابقة وعرضك':'Submit experience, previous farms and offer',isRtl?'تابع القبول أو القائمة المختصرة':'Track acceptance or shortlisting']]
+          ].map(([key,steps],idx)=>`<ol data-how-panel="${key}" style="display:${idx===0?'grid':'none'};grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:1rem;list-style:none;padding:0">${steps.map((step,i)=>`<li class="card"><strong>${i+1}</strong><div>${step}</div></li>`).join('')}</ol>`).join('')}
+          <script>document.querySelectorAll('[data-how-tab]').forEach(btn=>btn.addEventListener('click',()=>{document.querySelectorAll('[data-how-panel]').forEach(p=>p.style.display=p.dataset.howPanel===btn.dataset.howTab?'grid':'none')}))</script>
+        </div>
+      </div>
+    </section>
+
+    <section id="market-insights" class="container" style="padding-block:3rem">
+      <h2>${isRtl ? 'مؤشر أسعار السوق' : 'Market Price Index'}</h2>
+      <p>${isRtl ? 'متوسط أسعار العرض للبيع والإيجار لكل فدان حسب المحافظة، من الإعلانات المعتمدة فقط. ليست أسعار صفقات منفذة ولا تقييمًا رسميًا.' : 'Average asking sale and rent prices per feddan by governorate, from approved listings only. Not completed-deal prices or a formal valuation.'}</p>
+      ${marketIndex.length ? `<div style="overflow:auto"><table class="table"><thead><tr><th>${isRtl?'المحافظة':'Governorate'}</th><th>${isRtl?'متوسط بيع/فدان':'Avg sale/feddan'}</th><th>${isRtl?'متوسط إيجار/فدان/سنة':'Avg rent/feddan/year'}</th><th>${isRtl?'إعلانات':'Listings'}</th></tr></thead><tbody>${marketIndex.map(row=>`<tr><td>${escapeHtml(isRtl?row.name_ar:row.name_en)}</td><td>${row.avg_sale_per_feddan?formatEgp(Math.round(row.avg_sale_per_feddan)):'—'}</td><td>${row.avg_rent_per_feddan_year?formatEgp(Math.round(row.avg_rent_per_feddan_year)):'—'}</td><td>${row.listings}</td></tr>`).join('')}</tbody></table></div>` : `<p>${isRtl?'لا توجد إعلانات معتمدة كافية بعد لحساب المؤشر.':'Not enough approved listings yet to calculate the index.'}</p>`}
+      <div class="grid grid--cols-3" style="gap:1rem;margin-top:2rem">
+        <a class="card" href="/${lang}/my/farms/new" style="text-decoration:none"><strong>${isRtl?'اعرض مزرعتك':'List your farm'}</strong></a>
+        <a class="card" href="/${lang}/quick-buy" style="text-decoration:none"><strong>${isRtl?'ابدأ شراءً سريعًا':'Start quick buy'}</strong></a>
+        <a class="card" href="/${lang}/my/professional" style="text-decoration:none"><strong>${isRtl?'انضم كمدير':'Join as manager'}</strong></a>
       </div>
     </section>
   `;
@@ -381,6 +448,20 @@ export function renderFarmsPage({ lang, farms = [], total = 0, locations = [], f
               <input type="number" name="minArea" value="${escapeHtml(filters.minArea || '')}" class="form-control" placeholder="0" min="0">
             </div>
 
+            <div class="form-group" style="margin:0"><label>${isRtl?'المنطقة':'Area'}</label><input name="area" class="form-control" value="${escapeHtml(filters.query?.get('area') || '')}"></div>
+            <div class="form-group" style="margin:0"><label>${isRtl?'أقصى مساحة':'Max area'} <span data-area-value>${escapeHtml(filters.maxArea || 500)}</span></label><input type="range" name="maxArea" min="0" max="500" value="${escapeHtml(filters.maxArea || 500)}" class="form-control" oninput="this.previousElementSibling.querySelector('[data-area-value]').textContent=this.value"></div>
+            <div class="form-group" style="margin:0"><label>${isRtl?'السعر من':'Price from'}</label><input type="number" name="minPrice" min="0" value="${escapeHtml(filters.minPrice || '')}" class="form-control"></div>
+            <div class="form-group" style="margin:0"><label>${isRtl?'السعر إلى':'Price to'} <span>${escapeHtml(filters.maxPrice || 100000000)}</span></label><input type="range" name="maxPrice" min="0" max="100000000" step="100000" value="${escapeHtml(filters.maxPrice || 100000000)}" class="form-control"></div>
+            <div class="form-group" style="margin:0"><label>${isRtl?'الترتيب':'Sort'}</label><select name="sort" class="form-control"><option value="newest">${isRtl?'الأحدث':'Newest'}</option><option value="price_asc" ${filters.sort==='price_asc'?'selected':''}>${isRtl?'السعر من الأقل':'Price low-high'}</option><option value="price_desc" ${filters.sort==='price_desc'?'selected':''}>${isRtl?'السعر من الأعلى':'Price high-low'}</option><option value="area_asc">${isRtl?'المساحة من الأقل':'Area low-high'}</option><option value="area_desc">${isRtl?'المساحة من الأعلى':'Area high-low'}</option></select></div>
+            <fieldset style="border:1px solid var(--color-border);border-radius:10px;padding:.75rem"><legend>${isRtl?'فلاتر متقدمة':'Advanced filters'}</legend>
+              <label><input type="checkbox" name="quickSale" value="1"> ${isRtl?'بيع سريع':'Quick sale'}</label>
+              <div><strong>${isRtl?'النوع':'Type'}</strong> ${[['vegetable','خضروات','Vegetables'],['fruit','فاكهة','Fruit'],['livestock','إنتاج حيواني','Livestock'],['mixed','مختلطة','Mixed'],['poultry','دواجن','Poultry']].map(([v,ar,en])=>`<label><input type="checkbox" name="type" value="${v}"> ${isRtl?ar:en}</label>`).join(' ')}</div>
+              <div><strong>${isRtl?'شروط البيع':'Sale terms'}</strong> ${[['installments','تقسيط','Installments'],['exchange','مبادلة','Exchange'],['factory','مصنع','Factory'],['villa','فيلا','Villa'],['apartment','شقة','Apartment'],['car','سيارة','Car']].map(([v,ar,en])=>`<label><input type="checkbox" name="saleTerm" value="${v}"> ${isRtl?ar:en}</label>`).join(' ')}</div>
+              <div><strong>${isRtl?'المياه':'Water'}</strong> ${[['well','بئر','Well'],['canal','ترعة','Canal'],['nile','نيل','Nile'],['artesian_well','بئر ارتوازي','Artesian well']].map(([v,ar,en])=>`<label><input type="checkbox" name="water" value="${v}"> ${isRtl?ar:en}</label>`).join(' ')}</div>
+              <div><strong>${isRtl?'الري':'Irrigation'}</strong> ${[['drip','تنقيط','Drip'],['sprinkler','رش','Sprinkler'],['flood','غمر','Flood']].map(([v,ar,en])=>`<label><input type="checkbox" name="irrigation" value="${v}"> ${isRtl?ar:en}</label>`).join(' ')}</div>
+              <div><strong>${isRtl?'الطاقة':'Energy'}</strong> ${[['grid','كهرباء','Electricity'],['solar','شمسية','Solar'],['diesel','ديزل','Diesel']].map(([v,ar,en])=>`<label><input type="checkbox" name="energy" value="${v}"> ${isRtl?ar:en}</label>`).join(' ')}</div>
+              <div><strong>${isRtl?'المحصول':'Crop'}</strong> ${[['fruit','فاكهة','Fruit'],['citrus','موالح','Citrus'],['field','محاصيل حقلية','Field crops'],['palm','نخيل','Palm'],['export','تصدير','Export']].map(([v,ar,en])=>`<label><input type="checkbox" name="crop" value="${v}"> ${isRtl?ar:en}</label>`).join(' ')}</div>
+            </fieldset>
             <div class="hero-filter-actions">
               <button type="submit" class="btn btn--primary" style="flex: 1; height: 44px; font-weight: 700; font-size: 0.95rem; background: var(--color-accent); border-color: var(--color-accent);">
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M15.5 14h-.79l-.28-.27A6.471 6.471 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg>
@@ -411,8 +492,15 @@ export function renderFarmsPage({ lang, farms = [], total = 0, locations = [], f
             ${isRtl ? 'لم يتم العثور على مزارع مطابقة لخيارات البحث المحددة.' : 'No farms matched your search criteria.'}
           </p>
           <a href="/${lang}/farms" class="btn btn--primary btn--sm" style="margin-top: 1rem;">
-            ${isRtl ? 'عرض كافة المزارع' : 'Show All Farms'}
+            ${isRtl ? 'مسح الفلاتر وعرض الكل' : 'Clear filters and show all'}
           </a>
+          <form id="search-alert-form" style="margin-top:1rem;display:flex;gap:.5rem;flex-wrap:wrap;justify-content:center">
+            <input class="form-control" name="phone" placeholder="${isRtl?'موبايل للتنبيه':'Mobile for alerts'}" dir="ltr">
+            <input class="form-control" name="email" type="email" placeholder="Email">
+            <button class="btn btn--outline btn--sm">${isRtl?'فعّل تنبيه البحث':'Create search alert'}</button>
+            <span id="search-alert-status"></span>
+          </form>
+          <script>document.getElementById('search-alert-form')?.addEventListener('submit',async e=>{e.preventDefault();const data=Object.fromEntries(new FormData(e.target));data.criteria=Object.fromEntries(new URLSearchParams(location.search));const res=await fetch('/api/alerts',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});document.getElementById('search-alert-status').textContent=res.ok?'${isRtl?'تم حفظ التنبيه':'Alert saved'}':(await res.json().catch(()=>({}))).error||'Error'})</script>
         </div>
       ` : `
         <div class="grid grid--cols-3" style="gap: var(--space-6);">
@@ -527,6 +615,29 @@ export function renderFarmDetailPage({ lang, farm, media = [], documents = [] })
           ` : ''}
         </div>
       </div>
+
+      <div class="cluster" style="gap:.5rem;flex-wrap:wrap">
+        <button class="btn btn--outline btn--sm" onclick="farmAction('favorite')">${isRtl?'المفضلة':'Favorite'}</button>
+        <button class="btn btn--outline btn--sm" onclick="farmAction('compare')">${isRtl?'أضف للمقارنة':'Add to compare'}</button>
+        <a class="btn btn--ghost btn--sm" href="/${lang}/my/compare">${isRtl?'عرض المقارنة':'View compare'}</a>
+        <span id="farm-action-status"></span>
+      </div>
+      <div class="grid grid--cols-2" style="gap:1rem">
+        <form id="visit-form" class="card stack" style="gap:.75rem"><h3>${isRtl?'طلب معاينة':'Request a visit'}</h3>
+          <input class="form-control" name="name" required placeholder="${isRtl?'الاسم':'Name'}">
+          <input class="form-control" name="phone" required dir="ltr" placeholder="${isRtl?'الموبايل':'Mobile'}">
+          <input class="form-control" name="preferredAt" type="datetime-local">
+          <textarea class="form-control" name="message" placeholder="${isRtl?'رسالة':'Message'}"></textarea>
+          <button class="btn btn--primary btn--sm">${isRtl?'إرسال طلب المعاينة':'Send visit request'}</button><span id="visit-status"></span></form>
+        <form id="report-form" class="card stack" style="gap:.75rem"><h3>${isRtl?'الإبلاغ عن المحتوى':'Report content'}</h3>
+          <select class="form-control" name="reason" required><option value="inaccurate">${isRtl?'معلومات غير دقيقة':'Inaccurate information'}</option><option value="suspected_scam">${isRtl?'اشتباه احتيال':'Suspected scam'}</option><option value="unavailable">${isRtl?'غير متاحة':'Unavailable'}</option><option value="other">${isRtl?'أخرى':'Other'}</option></select>
+          <textarea class="form-control" name="details" placeholder="${isRtl?'التفاصيل':'Details'}"></textarea>
+          <button class="btn btn--outline btn--sm">${isRtl?'إرسال البلاغ':'Send report'}</button><span id="report-status"></span></form>
+      </div>
+      <script>
+        async function farmAction(action){const res=await fetch('/api/farms/${escapeHtml(farm.slug)}/'+action,{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'});document.getElementById('farm-action-status').textContent=res.ok?'${isRtl?'تم الحفظ':'Saved'}':(await res.json().catch(()=>({}))).error||'Error'}
+        [['visit-form','visit','visit-status'],['report-form','report','report-status']].forEach(([formId,action,statusId])=>document.getElementById(formId)?.addEventListener('submit',async e=>{e.preventDefault();const data=Object.fromEntries(new FormData(e.target));const res=await fetch('/api/farms/${escapeHtml(farm.slug)}/'+action,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});document.getElementById(statusId).textContent=res.ok?'${isRtl?'تم الإرسال':'Sent'}':(await res.json().catch(()=>({}))).error||'Error'}));
+      </script>
 
       <!-- Photo Gallery Grid -->
       <div class="grid grid--cols-3" style="gap: var(--space-3); border-radius: var(--radius-lg); overflow: hidden;">
@@ -706,7 +817,7 @@ export function renderFarmDetailPage({ lang, farm, media = [], documents = [] })
   `;
 }
 
-export function renderManagementPage({ lang, requests = [], locations = [] }) {
+export function renderManagementPage({ lang, requests = [], locations = [], filters = new URLSearchParams() }) {
   const isRtl = lang === 'ar';
 
   return `
@@ -730,6 +841,16 @@ export function renderManagementPage({ lang, requests = [], locations = [] }) {
       <h2 style="font-size: 1.5rem; font-weight: 800; color: var(--color-secondary); margin: 0;">
         ${isRtl ? 'طلبات الإدارة المفتوحة حالياً' : 'Open Management Requests'}
       </h2>
+      <form method="GET" class="card" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:.75rem">
+        <select name="gov" class="form-control"><option value="all">${isRtl?'كل المحافظات':'All governorates'}</option>${locations.map(l=>`<option value="${escapeHtml(l.slug)}" ${filters.get('gov')===l.slug?'selected':''}>${escapeHtml(isRtl?l.name_ar:l.name_en)}</option>`).join('')}</select>
+        <select name="activity" class="form-control"><option value="all">${isRtl?'كل الأنشطة':'All activities'}</option>${[['vegetable','خضروات','Vegetables'],['fruit','فاكهة','Fruit'],['livestock','إنتاج حيواني','Livestock'],['mixed','مختلطة','Mixed'],['poultry','دواجن','Poultry']].map(([v,ar,en])=>`<option value="${v}">${isRtl?ar:en}</option>`).join('')}</select>
+        <input name="minArea" type="number" min="0" class="form-control" placeholder="${isRtl?'مساحة من':'Area from'}">
+        <input name="maxArea" type="number" min="0" class="form-control" placeholder="${isRtl?'مساحة إلى':'Area to'}">
+        <select name="managementType" class="form-control"><option value="all">${isRtl?'كل أنواع الإدارة':'All management types'}</option><option value="full">${isRtl?'إدارة كاملة':'Full'}</option><option value="supervision">${isRtl?'إشراف':'Supervision'}</option><option value="consulting">${isRtl?'استشارات':'Consulting'}</option></select>
+        <select name="experience" class="form-control"><option value="all">${isRtl?'كل الخبرات':'All experience'}</option><option value="beginner">${isRtl?'مبتدئ':'Beginner'}</option><option value="expert">${isRtl?'خبير':'Expert'}</option><option value="specialist">${isRtl?'متخصص':'Specialist'}</option></select>
+        <select name="sort" class="form-control"><option value="newest">${isRtl?'الأحدث':'Newest'}</option><option value="area_asc">${isRtl?'المساحة من الأقل':'Area low-high'}</option><option value="area_desc">${isRtl?'المساحة من الأعلى':'Area high-low'}</option></select>
+        <button class="btn btn--primary btn--sm">${isRtl?'فلترة':'Filter'}</button>
+      </form>
 
       <div class="stack" style="gap: var(--space-4);">
         ${requests.map(r => `
@@ -915,6 +1036,10 @@ export function renderManagementPage({ lang, requests = [], locations = [] }) {
             <label class="form-label" style="font-weight: 700; color: var(--color-text); margin-bottom: 6px; display: block;">
               ${isRtl ? 'تفاصيل العرض الفني والتشغيلي وخبراتك' : 'Technical & Operational Proposal Details'} <span style="color: var(--color-danger);">*</span>
             </label>
+            <textarea name="experienceSpecialization" rows="2" class="form-control" placeholder="${isRtl?'الخبرة والتخصص':'Experience and specialization'}"></textarea>
+            <textarea name="previousFarms" rows="2" class="form-control" placeholder="${isRtl?'مزارع أدرتها سابقًا':'Previously managed farms'}"></textarea>
+            <input name="availability" class="form-control" placeholder="${isRtl?'الإتاحة وموعد البدء':'Availability and start date'}">
+            <textarea name="references" rows="2" class="form-control" placeholder="${isRtl?'مراجع':'References'}"></textarea>
             <textarea name="details" rows="3" required class="form-control" style="background: #ffffff; color: var(--color-text); border: 1px solid #cbd5e1; font-size: 0.95rem; border-radius: 8px; padding: 10px 14px;" placeholder="${isRtl ? 'اذكر خطة العمل المقترحة، عدد الزيارات، والخبرة السابقة في نفس المحصول...' : 'Outline your operational plan, scheduled visits, crop experience...'}"></textarea>
           </div>
           <div class="cluster" style="justify-content: flex-end; gap: var(--space-3); margin-top: var(--space-2); border-top: 1px solid var(--color-border); padding-top: var(--space-4);">
@@ -1019,7 +1144,7 @@ export function renderManagementPage({ lang, requests = [], locations = [] }) {
   `;
 }
 
-export function renderPartnershipsPage({ lang, partnerships = [], locations = [] }) {
+export function renderPartnershipsPage({ lang, partnerships = [], locations = [], filters = new URLSearchParams() }) {
   const isRtl = lang === 'ar';
 
   return `
@@ -1037,6 +1162,16 @@ export function renderPartnershipsPage({ lang, partnerships = [], locations = []
     </div>
 
     <div class="container stack" style="padding-block: var(--space-8); gap: var(--space-6);">
+      <div class="cluster" style="justify-content:space-between"><h2>${isRtl?'فرص الشراكة':'Partnership opportunities'}</h2><a class="btn btn--primary btn--sm" href="/${lang}/my/partnerships/new">${isRtl?'انشر فرصة شراكة':'Post partnership'}</a></div>
+      <form method="GET" class="card" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:.75rem">
+        <select name="gov" class="form-control"><option value="all">${isRtl?'كل المحافظات':'All governorates'}</option>${locations.map(l=>`<option value="${escapeHtml(l.slug)}">${escapeHtml(isRtl?l.name_ar:l.name_en)}</option>`).join('')}</select>
+        <select name="activity" class="form-control"><option value="all">${isRtl?'كل الأنشطة':'All activities'}</option>${[['vegetable','خضروات','Vegetables'],['fruit','فاكهة','Fruit'],['livestock','إنتاج حيواني','Livestock'],['mixed','مختلطة','Mixed'],['poultry','دواجن','Poultry']].map(([v,ar,en])=>`<option value="${v}">${isRtl?ar:en}</option>`).join('')}</select>
+        <input name="minArea" type="number" class="form-control" placeholder="${isRtl?'مساحة من':'Area from'}"><input name="maxArea" type="number" class="form-control" placeholder="${isRtl?'مساحة إلى':'Area to'}">
+        <select name="goal" class="form-control"><option value="all">${isRtl?'كل الأهداف':'All goals'}</option><option value="expansion">${isRtl?'توسع':'Expansion'}</option><option value="operations">${isRtl?'تشغيل':'Operations'}</option><option value="investment">${isRtl?'استثمار':'Investment'}</option></select>
+        <select name="partnerType" class="form-control"><option value="all">${isRtl?'كل الشركاء':'All partner types'}</option><option value="capital">${isRtl?'ممول':'Capital'}</option><option value="operator">${isRtl?'مشغل':'Operator'}</option><option value="both">${isRtl?'تمويل وتشغيل':'Both'}</option></select>
+        <select name="sort" class="form-control"><option value="newest">${isRtl?'الأحدث':'Newest'}</option><option value="area_asc">${isRtl?'المساحة من الأقل':'Area low-high'}</option><option value="area_desc">${isRtl?'المساحة من الأعلى':'Area high-low'}</option></select>
+        <button class="btn btn--primary btn--sm">${isRtl?'فلترة':'Filter'}</button>
+      </form>
       <div class="grid grid--cols-2" style="gap: var(--space-6);">
         ${partnerships.map(p => `
           <div class="card" style="padding: var(--space-6); background: #ffffff; border-top: 4px solid var(--color-accent); display: flex; flex-direction: column; height: 100%; gap: var(--space-4);">
@@ -1072,9 +1207,10 @@ export function renderPartnershipsPage({ lang, partnerships = [], locations = []
               <span style="font-size: 0.85rem; color: var(--color-text-muted); display: inline-flex; align-items: center; gap: 4px;">
                 ${isRtl ? 'المسؤول:' : 'Contact:'} ${escapeHtml(p.contact_name)} (<span dir="ltr" class="phone-number" style="direction: ltr !important; unicode-bidi: isolate !important; display: inline-block;">&lrm;${escapeHtml(p.contact_phone)}</span>)
               </span>
-              <a href="https://wa.me/${p.contact_whatsapp.replace(/[^0-9]/g, '')}" target="_blank" class="whatsapp-btn btn btn--sm" style="border-radius: 6px;">
+              <span><a href="/${lang}/partnerships/${p.id}" class="btn btn--outline btn--sm">${isRtl?'التفاصيل والتقديم':'Details & apply'}</a>
+              <a href="https://wa.me/${(p.contact_whatsapp || '').replace(/[^0-9]/g, '')}" target="_blank" class="whatsapp-btn btn btn--sm" style="border-radius: 6px;">
                 ${isRtl ? 'تواصل للشراكة' : 'Discuss Partnership'}
-              </a>
+              </a></span>
             </div>
           </div>
         `).join('')}
@@ -1130,20 +1266,21 @@ export function renderQuickBuyPage({ lang, locations = [] }) {
             </div>
           </div>
 
-          <div style="border-top: 1px solid var(--color-border); padding-top: var(--space-4);">
-            <label class="form-label" style="font-weight: 700; color: var(--color-secondary);">
-              ${isRtl ? 'هل لديك أصول ترغب في مبادلتها؟ (اختياري)' : 'Do you have assets to trade? (Optional)'}
-            </label>
-            <div class="grid grid--cols-2" style="gap: var(--space-4); margin-top: 6px;">
-              <select name="exchangeAssetType" class="form-control">
-                <option value="none">${isRtl ? 'لا يوجد (شراء كاش فقط)' : 'None (Cash Only)'}</option>
-                <option value="real_estate">${isRtl ? 'عقارات / شقق / أراضي' : 'Real Estate / Apartment'}</option>
-                <option value="vehicle">${isRtl ? 'سيارات فاخرة' : 'Vehicles / Cars'}</option>
-                <option value="machinery">${isRtl ? 'معدات وآلات ثقيلة' : 'Heavy Equipment'}</option>
-              </select>
-              <input type="text" name="exchangeAssetDescription" class="form-control" placeholder="${isRtl ? 'تفاصيل الأصل وقيمته التقديرية' : 'Asset details & approx value'}">
+          <div class="form-group" style="margin:0"><label class="form-label">${isRtl?'تفاصيل المزرعة المطلوبة':'Desired farm details'}</label>
+            <textarea name="desiredDetails" rows="3" class="form-control"></textarea></div>
+          <div style="border-top:1px solid var(--color-border);padding-top:var(--space-4)">
+            <strong>${isRtl?'أصول للمبادلة':'Exchange assets'}</strong>
+            <div id="asset-groups"></div>
+            <div class="cluster" style="gap:.5rem;margin-top:.75rem">
+              <button type="button" class="btn btn--outline btn--sm" data-add-asset="real_estate">+ ${isRtl?'عقار':'Real estate'}</button>
+              <button type="button" class="btn btn--outline btn--sm" data-add-asset="industrial">+ ${isRtl?'أصل صناعي':'Industrial asset'}</button>
+              <button type="button" class="btn btn--outline btn--sm" data-add-asset="vehicle">+ ${isRtl?'مركبة':'Vehicle'}</button>
             </div>
+            <p><strong>${isRtl?'عدد الأصول':'Asset count'}:</strong> <span id="asset-count">0</span> · <strong>${isRtl?'الإجمالي الفرعي':'Subtotal'}:</strong> <span id="asset-subtotal">0</span> EGP</p>
           </div>
+          <label><input type="checkbox" name="acceptsInstallments" value="true"> ${isRtl?'أقبل الشراء بالتقسيط':'I accept installments'}</label>
+          <label><input type="checkbox" name="acceptsExchange" value="true"> ${isRtl?'أقبل المبادلة':'I accept exchange'}</label>
+          <p style="color:var(--color-text-muted)">${isRtl?'طلب مساعدة فقط: لا يُنشر في السوق ولا يضمن توفر مزرعة أو إتمام صفقة.':'Assisted request only: not published in the marketplace and does not guarantee a farm or transaction.'}</p>
 
           <button type="submit" class="btn btn--primary" style="height: 48px; font-weight: 700; font-size: 1rem; margin-top: 8px;">
             ${isRtl ? 'إرسال طلب الشراء السريع' : 'Submit Quick Buy Request'}
@@ -1153,9 +1290,14 @@ export function renderQuickBuyPage({ lang, locations = [] }) {
     </div>
 
     <script>
+      const assetGroups=document.getElementById('asset-groups');
+      function refreshAssets(){const rows=[...document.querySelectorAll('[data-asset-row]')];document.getElementById('asset-count').textContent=rows.length;document.getElementById('asset-subtotal').textContent=rows.reduce((sum,row)=>sum+Number(row.querySelector('[data-asset-value]').value||0),0).toLocaleString();}
+      document.querySelectorAll('[data-add-asset]').forEach(btn=>btn.addEventListener('click',()=>{const row=document.createElement('div');row.dataset.assetRow=btn.dataset.addAsset;row.style.cssText='display:grid;grid-template-columns:1fr 160px auto;gap:.5rem;margin-top:.5rem';row.innerHTML='<input class="form-control" data-asset-description placeholder="${isRtl?'وصف الأصل':'Asset description'}"><input class="form-control" data-asset-value type="number" min="0" placeholder="${isRtl?'القيمة التقديرية':'Estimated value'}"><button type="button" class="btn btn--ghost btn--sm">${isRtl?'حذف':'Delete'}</button>';row.querySelector('button').onclick=()=>{row.remove();refreshAssets()};row.querySelector('[data-asset-value]').oninput=refreshAssets;assetGroups.appendChild(row);refreshAssets();}));
       document.getElementById('quick-buy-form')?.addEventListener('submit', async function(e) {
         e.preventDefault();
         const data = Object.fromEntries(new FormData(this).entries());
+        data.acceptsInstallments = Boolean(data.acceptsInstallments); data.acceptsExchange = Boolean(data.acceptsExchange);
+        data.assets = [...document.querySelectorAll('[data-asset-row]')].map(row => ({type:row.dataset.assetRow,description:row.querySelector('[data-asset-description]').value,estimatedValue:Number(row.querySelector('[data-asset-value]').value||0)}));
         try {
           const res = await fetch('/api/quick-buy', {
             method: 'POST',
@@ -1240,6 +1382,11 @@ export function renderQuickSellPage({ lang, locations = [] }) {
             </label>
           </div>
 
+          <div class="grid grid--cols-2" style="gap:var(--space-4)">
+            <label>${isRtl?'النشاط الرئيسي':'Main activity'}<select name="activityType" class="form-control">${[['vegetable','خضروات','Vegetables'],['fruit','فاكهة','Fruit'],['livestock','إنتاج حيواني','Livestock'],['mixed','مختلطة','Mixed'],['poultry','دواجن','Poultry']].map(([v,ar,en])=>`<option value="${v}">${isRtl?ar:en}</option>`).join('')}</select></label>
+            <label>${isRtl?'مصدر المياه':'Water source'}<select name="waterSource" class="form-control"><option value="well">${isRtl?'بئر':'Well'}</option><option value="canal">${isRtl?'ترعة':'Canal'}</option><option value="nile">${isRtl?'نيل':'Nile'}</option><option value="artesian_well">${isRtl?'بئر ارتوازي':'Artesian well'}</option></select></label>
+          </div>
+          <p style="color:var(--color-text-muted)">${isRtl?'طلب مساعدة فقط: لا تُنشر المزرعة ولا يضمن وجود مشترٍ.':'Assisted request only: the farm is not published and no buyer is guaranteed.'} <a href="/${lang}/my/farms/new">${isRtl?'أو اعرضها في السوق':'Or list it in the marketplace'}</a></p>
           <div class="form-group" style="margin: 0;">
             <label class="form-label">${isRtl ? 'تفاصيل المزرعة ومصادر المياه والري' : 'Farm Details (Water, power, trees)'}</label>
             <textarea name="farmDetails" rows="3" class="form-control" placeholder="${isRtl ? 'بئر ارتوازي، شبكة ري، نوع الشجر...' : 'Well specs, irrigation, trees...'}"></textarea>
@@ -1279,7 +1426,7 @@ export function renderQuickSellPage({ lang, locations = [] }) {
   `;
 }
 
-export function renderSuppliersPage({ lang, suppliers = [], categories = [] }) {
+export function renderSuppliersPage({ lang, suppliers = [], categories = [], filters = new URLSearchParams() }) {
   const isRtl = lang === 'ar';
 
   return `
@@ -1295,6 +1442,12 @@ export function renderSuppliersPage({ lang, suppliers = [], categories = [] }) {
     </div>
 
     <div class="container stack" style="padding-block: var(--space-8); gap: var(--space-6);">
+      <div class="cluster" style="justify-content:space-between"><strong>${suppliers.length} ${isRtl?'مورد معتمد':'approved suppliers'}</strong><a class="btn btn--primary btn--sm" href="/${lang}/suppliers/apply">${isRtl?'انضم كمورد':'Apply as supplier'}</a></div>
+      <form method="GET" class="card" style="display:grid;grid-template-columns:2fr 1fr auto;gap:.75rem">
+        <input name="q" value="${escapeHtml(filters.get('q') || '')}" class="form-control" placeholder="${isRtl?'ابحث عن مورد أو منتج':'Search suppliers or products'}">
+        <select name="category" class="form-control"><option value="all">${isRtl?'كل الفئات':'All categories'}</option>${[['fertilizers','أسمدة','Fertilizers'],['seeds','تقاوي وشتلات','Seeds'],['irrigation-equipment','معدات ري','Irrigation equipment'],['machinery','ميكنة','Machinery'],['animal-feed','أعلاف','Animal feed'],['pesticides-protection','مبيدات ووقاية','Pesticides & protection']].map(([v,ar,en])=>`<option value="${v}" ${filters.get('category')===v?'selected':''}>${isRtl?ar:en}</option>`).join('')}</select>
+        <button class="btn btn--primary btn--sm">${isRtl?'بحث':'Search'}</button>
+      </form>
       <div class="grid grid--cols-3" style="gap: var(--space-6); align-items: stretch;">
         ${suppliers.map(s => {
           const cleanPhone = (s.phone || '').replace(/[^0-9]/g, '');
@@ -1344,7 +1497,7 @@ export function renderSuppliersPage({ lang, suppliers = [], categories = [] }) {
   `;
 }
 
-export function renderHumanResourcesPage({ lang, specialists = [], categories = [] }) {
+export function renderHumanResourcesPage({ lang, specialists = [], categories = [], filters = new URLSearchParams() }) {
   const isRtl = lang === 'ar';
 
   return `
@@ -1360,6 +1513,14 @@ export function renderHumanResourcesPage({ lang, specialists = [], categories = 
     </div>
 
     <div class="container stack" style="padding-block: var(--space-8); gap: var(--space-6);">
+      <div class="cluster" style="justify-content:space-between"><strong>${specialists.length} ${isRtl?'ملف منشور بموافقة صاحبه':'public profiles with consent'}</strong><a class="btn btn--primary btn--sm" href="/${lang}/human-resources/apply">${isRtl?'انضم للكوادر':'Apply to HR'}</a></div>
+      <form method="GET" class="card" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:.75rem">
+        <input name="q" value="${escapeHtml(filters.get('q') || '')}" class="form-control" placeholder="${isRtl?'بحث':'Search'}">
+        <select name="category" class="form-control"><option value="all">${isRtl?'كل الفئات':'All categories'}</option>${[['veterinarian','طبيب بيطري','Veterinarian'],['consultant','استشاري','Consultant'],['agricultural-engineer','مهندس زراعي','Agricultural engineer'],['labor','عمالة','Labor'],['contractor','مقاول','Contractor']].map(([v,ar,en])=>`<option value="${v}" ${filters.get('category')===v?'selected':''}>${isRtl?ar:en}</option>`).join('')}</select>
+        <select name="employmentType" class="form-control"><option value="all">${isRtl?'دائم أو مؤقت':'Permanent or temporary'}</option><option value="permanent">${isRtl?'دائم':'Permanent'}</option><option value="temporary">${isRtl?'مؤقت':'Temporary'}</option></select>
+        <select name="minYears" class="form-control"><option value="0">${isRtl?'أي خبرة':'Any experience'}</option><option value="3">3+ ${isRtl?'سنوات':'years'}</option><option value="5">5+ ${isRtl?'سنوات':'years'}</option><option value="10">10+ ${isRtl?'سنوات':'years'}</option></select>
+        <button class="btn btn--primary btn--sm">${isRtl?'فلترة':'Filter'}</button>
+      </form>
       <div class="grid grid--cols-3" style="gap: var(--space-6);">
         ${specialists.map(sp => {
           const cleanPhone = (sp.phone || '').replace(/[^0-9]/g, '');
@@ -1411,6 +1572,7 @@ export function renderSignInPage({ lang }) {
     <div class="container" style="padding-block: var(--space-12); max-inline-size: 460px;">
       <div class="card stack" style="padding: var(--space-8); gap: var(--space-5); background: #ffffff;">
         <div style="text-align: center;">
+          <img src="/public/assets/farminn-logo.svg" alt="Farm INN" width="117" height="82" style="inline-size:86px;block-size:62px;object-fit:contain;background:#fff;border:1px solid var(--color-border);border-radius:14px;padding:4px 6px">
           <h1 style="font-size: 1.8rem; font-weight: 800; color: var(--color-secondary); margin: 0 0 6px;">
             ${isRtl ? 'تسجيل الدخول إلى فارم إن' : 'Sign In to FARMINN'}
           </h1>
@@ -1418,6 +1580,7 @@ export function renderSignInPage({ lang }) {
             ${isRtl ? 'أو أنشئ حساباً جديداً لإدارة مزارعك واستثماراتك' : 'Access your personal dashboard & listings'}
           </p>
         </div>
+
 
         <!-- Tabs -->
         <div class="cluster" style="border-bottom: 2px solid var(--color-border); gap: 0;">
@@ -1585,7 +1748,14 @@ export function renderUserDashboardPage({ lang, user, data = {} }) {
           <h1 style="font-size: 2.2rem; font-weight: 800; color: var(--color-secondary); margin: 6px 0 2px;">
             ${isRtl ? 'مرحباً،' : 'Welcome,'} ${escapeHtml(user.full_name)}
           </h1>
-          <p style="color: var(--color-text-muted); margin: 0;">${escapeHtml(user.email)} · ${escapeHtml(user.mobile_number || '')}</p>
+          <p style="color: var(--color-text-muted); margin: 0;">${escapeHtml(user.mobile_number || user.email || '')}</p>
+          <nav style="display:flex;gap:.75rem;flex-wrap:wrap;margin-top:1rem">
+            <a href="/${lang}/my/farms/new">${isRtl?'اعرض مزرعة':'List farm'}</a><a href="/${lang}/my/management/new">${isRtl?'طلب إدارة':'Management request'}</a>
+            <a href="/${lang}/my/partnerships/new">${isRtl?'شراكة':'Partnership'}</a><a href="/${lang}/my/professional">${isRtl?'ملفي المهني':'Professional profile'}</a>
+            <a href="/${lang}/my/favorites">${isRtl?'المفضلة':'Favorites'}</a><a href="/${lang}/my/compare">${isRtl?'المقارنة':'Compare'}</a>
+            <a href="/${lang}/my/alerts">${isRtl?'التنبيهات':'Alerts'}</a><a href="/${lang}/my/notifications">${isRtl?'الإشعارات':'Notifications'}</a>
+            <a href="/${lang}/my/management">${isRtl?'طلبات الإدارة وعروضها':'Management proposals'}</a>
+          </nav>
         </div>
         <button type="button" class="btn btn--primary" id="open-new-farm-btn">
           + ${isRtl ? 'إضافة مزرعة جديدة' : 'List New Farm'}
@@ -1758,7 +1928,7 @@ export function renderContactPage({ lang, settings = {} }) {
           ${isRtl ? 'أرسل لنا استفسارك' : 'Send an Inquiry'}
         </h2>
 
-        <form class="stack" style="gap: var(--space-3);">
+        <form id="contact-form" class="stack" style="gap: var(--space-3);">
           <div class="form-group" style="margin: 0;">
             <label class="form-label">${isRtl ? 'الاسم بالكامل' : 'Full Name'}</label>
             <input type="text" name="name" required class="form-control">
@@ -1778,7 +1948,9 @@ export function renderContactPage({ lang, settings = {} }) {
           <button type="submit" class="btn btn--primary" style="height: 44px; margin-top: 6px;">
             ${isRtl ? 'إرسال الرسالة' : 'Send Message'}
           </button>
+          <div id="contact-status" role="status"></div>
         </form>
+        <script>document.getElementById('contact-form')?.addEventListener('submit',async e=>{e.preventDefault();const data=Object.fromEntries(new FormData(e.target));const res=await fetch('/api/contact',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});document.getElementById('contact-status').textContent=res.ok?'${isRtl?'تم إرسال رسالتك':'Message sent'}':(await res.json().catch(()=>({}))).error||'Error'})</script>
       </div>
     </div>
   `;

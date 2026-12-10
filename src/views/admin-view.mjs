@@ -5,7 +5,7 @@ function formatNumber(num) {
   return Number(num).toLocaleString('en-US');
 }
 
-export function renderAdminDashboard({ lang = 'en', user, metrics = {}, farms = [], mgmtRequests = [], partnerships = [], quickBuy = [], quickSell = [], users = [], settings = [] }) {
+export function renderAdminDashboard({ lang = 'en', user, metrics = {}, farms = [], mgmtRequests = [], partnerships = [], quickBuy = [], quickSell = [], users = [], settings = [], suppliers = [], humanResources = [], reports = [], inquiries = [], auditLogs = [] }) {
   const isRtl = lang === 'ar';
   const dir = isRtl ? 'rtl' : 'ltr';
 
@@ -19,6 +19,7 @@ export function renderAdminDashboard({ lang = 'en', user, metrics = {}, farms = 
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>${isRtl ? 'لوحة تحكم إدارة منصة فارم إن' : 'FARMINN Admin Dashboard'}</title>
+  <link rel="icon" type="image/svg+xml" href="${escapeHtml(settingsMap.favicon_url || settingsMap.logo_url || '/public/assets/farminn-logo.svg')}">
   <link rel="stylesheet" href="/foundation/design-system/tokens.css">
   <link rel="stylesheet" href="/foundation/design-system/base.css">
   <link rel="stylesheet" href="/foundation/design-system/components.css">
@@ -101,6 +102,7 @@ export function renderAdminDashboard({ lang = 'en', user, metrics = {}, farms = 
     <!-- Sidebar -->
     <aside class="admin-sidebar">
       <div style="padding-bottom: var(--space-4); border-bottom: 1px solid rgba(255,255,255,0.1); margin-bottom: var(--space-2);">
+        <span style="display:inline-flex;align-items:center;justify-content:center;inline-size:86px;block-size:62px;padding:4px 6px;background:#fff;border-radius:14px;overflow:hidden;margin-bottom:8px;"><img src="${escapeHtml(settingsMap.logo_url || '/public/assets/farminn-logo.svg')}" alt="Farm INN" width="117" height="82" style="inline-size:100%;block-size:100%;object-fit:contain;display:block;"></span>
         <strong style="font-size: 1.3rem; color: #fff; display: block;">FARMINN</strong>
         <span style="font-size: 0.75rem; color: #8ba98b; font-weight: 600;">
           ${isRtl ? 'لوحة الإدارة المركزية' : 'Central Admin System'}
@@ -130,6 +132,10 @@ export function renderAdminDashboard({ lang = 'en', user, metrics = {}, farms = 
       <a class="admin-nav-link" data-tab="quick-requests">
         ⚡ ${isRtl ? 'طلبات الشراء والبيع السريع' : 'Quick Buy / Sell'}
       </a>
+      <a class="admin-nav-link" data-tab="suppliers">🏭 ${isRtl ? 'مراجعة الموردين' : 'Supplier Review'}</a>
+      <a class="admin-nav-link" data-tab="human-resources">🧑‍🌾 ${isRtl ? 'مراجعة الكوادر' : 'HR Review'}</a>
+      <a class="admin-nav-link" data-tab="reports">🚩 ${isRtl ? 'البلاغات والاستفسارات' : 'Reports & Inquiries'}</a>
+      <a class="admin-nav-link" data-tab="audit">🧾 ${isRtl ? 'سجل التدقيق' : 'Audit Log'}</a>
       <a class="admin-nav-link" data-tab="users">
         👥 ${isRtl ? 'المستخدمين والحسابات' : 'User Accounts & Roles'}
       </a>
@@ -458,6 +464,26 @@ export function renderAdminDashboard({ lang = 'en', user, metrics = {}, farms = 
           </div>
         </section>
 
+
+        <section id="tab-suppliers" class="tab-section"><div class="card stack" style="padding:var(--space-6);background:#fff">
+          <h2>${isRtl?'مراجعة الموردين':'Supplier review'}</h2>
+          ${suppliers.map(item=>`<div style="border-top:1px solid var(--color-border);padding:1rem 0"><strong>${escapeHtml(item.company_name_ar || item.company_name_en)}</strong> · ${escapeHtml(item.category_slug || '')} · ${escapeHtml(item.status || '')}<div>${escapeHtml(item.description_ar || item.description_en || '')}</div><div>${['active','rejected','suspended','pending_review'].map(st=>`<button class="btn btn--sm btn--outline admin-status-btn" data-resource="suppliers" data-id="${item.id}" data-status="${st}">${st}</button>`).join(' ')}</div></div>`).join('') || `<p>${isRtl?'لا توجد عناصر':'No items'}</p>`}
+        </div></section>
+        <section id="tab-human-resources" class="tab-section"><div class="card stack" style="padding:var(--space-6);background:#fff">
+          <h2>${isRtl?'مراجعة الكوادر':'HR review'}</h2>
+          ${humanResources.map(item=>`<div style="border-top:1px solid var(--color-border);padding:1rem 0"><strong>${escapeHtml(item.full_name_ar || item.full_name_en)}</strong> · ${escapeHtml(item.category_slug || '')} · ${escapeHtml(item.status || '')} · ${item.public_consent ? (isRtl?'موافقة نشر':'public consent') : (isRtl?'خاص':'private')}<div>${escapeHtml(item.bio_ar || item.bio_en || '')}</div><div>${['active','rejected','suspended','pending_review'].map(st=>`<button class="btn btn--sm btn--outline admin-status-btn" data-resource="human-resources" data-id="${item.id}" data-status="${st}">${st}</button>`).join(' ')}</div></div>`).join('') || `<p>${isRtl?'لا توجد عناصر':'No items'}</p>`}
+        </div></section>
+        <section id="tab-reports" class="tab-section"><div class="card stack" style="padding:var(--space-6);background:#fff">
+          <h2>${isRtl?'البلاغات':'Reports'}</h2>
+          ${reports.map(item=>`<div style="border-top:1px solid var(--color-border);padding:1rem 0"><strong>${escapeHtml(item.resource_type)} #${escapeHtml(item.resource_id)}</strong> · ${escapeHtml(item.reason)} · ${escapeHtml(item.status)}<div>${escapeHtml(item.details || '')}</div><div>${['reviewing','resolved','dismissed'].map(st=>`<button class="btn btn--sm btn--outline admin-status-btn" data-resource="reports" data-id="${item.id}" data-status="${st}">${st}</button>`).join(' ')}</div></div>`).join('') || `<p>${isRtl?'لا توجد بلاغات':'No reports'}</p>`}
+          <h2>${isRtl?'الاستفسارات':'Inquiries'}</h2>
+          ${inquiries.map(item=>`<div style="border-top:1px solid var(--color-border);padding:1rem 0"><strong>${escapeHtml(item.name || '')}</strong> · ${escapeHtml(item.status || '')}<div>${escapeHtml(item.message || '')}</div><div>${['contacted','closed'].map(st=>`<button class="btn btn--sm btn--outline admin-status-btn" data-resource="inquiries" data-id="${item.id}" data-status="${st}">${st}</button>`).join(' ')}</div></div>`).join('') || `<p>${isRtl?'لا توجد استفسارات':'No inquiries'}</p>`}
+        </div></section>
+        <section id="tab-audit" class="tab-section"><div class="card stack" style="padding:var(--space-6);background:#fff">
+          <h2>${isRtl?'سجل التدقيق الأمني':'Security audit log'}</h2>
+          ${auditLogs.map(item=>`<div style="border-top:1px solid var(--color-border);padding:.75rem 0"><strong>${escapeHtml(item.action || '')}</strong> · ${escapeHtml(item.resource_type || '')} ${escapeHtml(item.resource_id || '')}<div>${escapeHtml(item.created_at || '')} · ${escapeHtml(item.details || '')}</div></div>`).join('') || `<p>${isRtl?'لا توجد أحداث':'No events'}</p>`}
+        </div></section>
+
         <!-- 7. TAB: CENTRALIZED WEBSITE SETTINGS -->
         <section id="tab-website-settings" class="tab-section">
           <div class="card stack" style="padding: var(--space-8); gap: var(--space-5); background: #ffffff; max-inline-size: 800px;">
@@ -479,6 +505,10 @@ export function renderAdminDashboard({ lang = 'en', user, metrics = {}, farms = 
                 <div class="form-group" style="margin: 0;">
                   <label class="form-label">${isRtl ? 'اسم المنصة (عربي)' : 'Platform Name (Arabic)'}</label>
                   <input type="text" name="site_name_ar" value="${escapeHtml(settingsMap.site_name_ar || 'فارم إن')}" class="form-control">
+                  <label class="form-label">${isRtl ? 'رابط الشعار' : 'Logo URL'}</label>
+                  <input type="text" name="logo_url" value="${escapeHtml(settingsMap.logo_url || '/public/assets/farminn-logo.svg')}" class="form-control">
+                  <label class="form-label">${isRtl ? 'رابط أيقونة الموقع' : 'Favicon URL'}</label>
+                  <input type="text" name="favicon_url" value="${escapeHtml(settingsMap.favicon_url || '/public/assets/farminn-logo.svg')}" class="form-control">
                 </div>
               </div>
 
@@ -594,6 +624,13 @@ export function renderAdminDashboard({ lang = 'en', user, metrics = {}, farms = 
         }
       });
     });
+
+    document.querySelectorAll('.admin-status-btn').forEach(btn => btn.addEventListener('click', async () => {
+      const res = await fetch('/api/admin/' + btn.dataset.resource + '/' + btn.dataset.id + '/status', {
+        method: 'PUT', headers: {'Content-Type':'application/json'}, body: JSON.stringify({status: btn.dataset.status})
+      });
+      if (res.ok) location.reload(); else alert((await res.json().catch(()=>({}))).error || 'Error');
+    }));
 
     // Save Website Settings
     document.getElementById('website-settings-form')?.addEventListener('submit', async function(e) {

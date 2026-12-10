@@ -1,8 +1,9 @@
 import { db } from './index.mjs';
 import { hashPassword } from '../utils/auth-crypto.mjs';
+import { config } from '../config.mjs';
 
 export async function seedDatabase() {
-  console.log('[FARMINN Seed] Seeding initial roles, admin user, settings and taxonomy...');
+  console.log('[FARMINN Seed] Seeding roles, settings and taxonomy (admin/sample data only when explicitly configured)...');
 
   // 1. Roles
   const roles = [
@@ -30,44 +31,47 @@ export async function seedDatabase() {
   const ownerRole = (await db.query("SELECT id FROM roles WHERE slug = 'farm_owner'")).rows[0];
   const managerRole = (await db.query("SELECT id FROM roles WHERE slug = 'farm_manager'")).rows[0];
 
-  // 2. Super Admin User
-  const adminEmail = 'admin@farminn.com';
-  const existingAdmin = await db.query('SELECT id FROM users WHERE email = $1', [adminEmail]);
+  // 2. Super Admin User: environment bootstrap only; never create demo/default credentials.
   let adminUserId = null;
-
-  if (existingAdmin.rowCount === 0) {
-    const adminPassHash = hashPassword('FarminnAdmin2026!');
-    const insertAdmin = await db.query(
-      `INSERT INTO users (full_name, email, mobile_number, password_hash, role_id, account_type, preferred_language, is_active, email_verified_at)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, 1, NOW())`,
-      ['FARMINN Administrator', adminEmail, '+201002345678', adminPassHash, superAdminRole.id, 'super_admin', 'en']
-    );
-    adminUserId = insertAdmin.lastInsertRowid || 1;
-    console.log(`[FARMINN Seed] Created default super admin user: ${adminEmail} (Password: FarminnAdmin2026!)`);
-  } else {
-    adminUserId = existingAdmin.rows[0].id;
+  if (config.adminBootstrap.email && config.adminBootstrap.password) {
+    const adminEmail = config.adminBootstrap.email.trim().toLowerCase();
+    const existingAdmin = await db.query('SELECT id FROM users WHERE email = $1', [adminEmail]);
+    if (existingAdmin.rowCount === 0) {
+      const insertAdmin = await db.query(
+        `INSERT INTO users (full_name, email, mobile_number, password_hash, role_id, account_type, preferred_language, is_active, email_verified_at)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, 1, NOW())`,
+        [config.adminBootstrap.name, adminEmail, config.adminBootstrap.mobile || null, hashPassword(config.adminBootstrap.password), superAdminRole.id, 'super_admin', 'ar']
+      );
+      adminUserId = insertAdmin.lastInsertRowid || (await db.query('SELECT id FROM users WHERE email = $1', [adminEmail])).rows[0]?.id || null;
+      console.log('[FARMINN Seed] Created environment-configured super admin user.');
+    } else {
+      adminUserId = existingAdmin.rows[0].id;
+    }
   }
 
-  // 3. Sample Demo Accounts (Owner and Manager)
-  const ownerEmail = 'owner@farminn.com';
-  const existingOwner = await db.query('SELECT id FROM users WHERE email = $1', [ownerEmail]);
+  // 3. Optional sample owner for explicitly enabled non-production sample data only.
   let ownerUserId = null;
-  if (existingOwner.rowCount === 0) {
-    const userPass = hashPassword('FarminnUser2026!');
-    const ins = await db.query(
-      `INSERT INTO users (full_name, email, mobile_number, password_hash, role_id, account_type, preferred_language, is_active, email_verified_at)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, 1, NOW())`,
-      ['Hajj Mansour El-Gebali', ownerEmail, '+201115554321', userPass, ownerRole?.id || 1, 'farm_owner', 'ar']
-    );
-    ownerUserId = ins.lastInsertRowid || 2;
-  } else {
-    ownerUserId = existingOwner.rows[0].id;
+  if (config.seedSampleData) {
+    const ownerEmail = 'owner@farminn.com';
+    const existingOwner = await db.query('SELECT id FROM users WHERE email = $1', [ownerEmail]);
+    if (existingOwner.rowCount === 0) {
+      const ins = await db.query(
+        `INSERT INTO users (full_name, email, mobile_number, password_hash, role_id, account_type, preferred_language, is_active, email_verified_at)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, 1, NOW())`,
+        ['Sample Farm Owner', ownerEmail, '+201115554321', hashPassword('FarminnUser2026!'), ownerRole?.id || 1, 'farm_owner', 'ar']
+      );
+      ownerUserId = ins.lastInsertRowid || (await db.query('SELECT id FROM users WHERE email = $1', [ownerEmail])).rows[0]?.id || null;
+    } else {
+      ownerUserId = existingOwner.rows[0].id;
+    }
   }
 
   // 4. Centralized Website Settings
   const settings = [
     { key: 'site_name', value: 'FARMINN', group: 'identity' },
     { key: 'site_name_ar', value: 'فارم إن', group: 'identity' },
+    { key: 'logo_url', value: '/public/assets/farminn-logo.svg', group: 'identity' },
+    { key: 'favicon_url', value: '/public/assets/farminn-logo.svg', group: 'identity' },
     { key: 'site_tagline_en', value: 'Egypt Premier Agricultural Marketplace & Farm Management Platform', group: 'identity' },
     { key: 'site_tagline_ar', value: 'المنصة الرائدة في مصر لسوق وإدارة واستثمار المزارع', group: 'identity' },
     { key: 'contact_email', value: 'info@farminn.com', group: 'contact' },
@@ -100,7 +104,34 @@ export async function seedDatabase() {
     { slug: 'new-valley-farafra', name_en: 'New Valley (Farafra & Oweinat)', name_ar: 'الوادي الجديد (الفرافرة وشرق العوينات)', region: 'Western Desert', sort: 5 },
     { slug: 'matrouh-alamein', name_en: 'Matrouh (Dabaa & Alamein)', name_ar: 'مطروح (الضبعة ومحور العلمين)', region: 'North Coast', sort: 6 },
     { slug: 'sharkia-salhiya', name_en: 'Sharkia (Salhiya El-Gedida)', name_ar: 'الشرقية (الصالحية الجديدة وبلبيس)', region: 'East Delta', sort: 7 },
-    { slug: 'fayoum-desert', name_en: 'Fayoum (Tamiya & Western Road)', name_ar: 'الفيوم (طامية وامتداد طريق أسيوط الغربي)', region: 'Upper Egypt', sort: 8 }
+    { slug: 'fayoum-desert', name_en: 'Fayoum (Tamiya & Western Road)', name_ar: 'الفيوم (طامية وامتداد طريق أسيوط الغربي)', region: 'Upper Egypt', sort: 8 },
+    { slug: 'beheira', name_en: 'Beheira', name_ar: 'البحيرة', region: 'Delta', sort: 10 },
+    { slug: 'ismailia', name_en: 'Ismailia', name_ar: 'الإسماعيلية', region: 'Canal Zone', sort: 11 },
+    { slug: 'menoufia', name_en: 'Menoufia', name_ar: 'المنوفية', region: 'Delta', sort: 12 },
+    { slug: 'qalyubia', name_en: 'Qalyubia', name_ar: 'القليوبية', region: 'Delta', sort: 13 },
+    { slug: 'giza', name_en: 'Giza', name_ar: 'الجيزة', region: 'Greater Cairo', sort: 14 },
+    { slug: 'sharqia', name_en: 'Sharqia', name_ar: 'الشرقية', region: 'Delta', sort: 15 },
+    { slug: 'beni-suef', name_en: 'Beni Suef', name_ar: 'بني سويف', region: 'Upper Egypt', sort: 16 },
+    { slug: 'minya', name_en: 'Minya', name_ar: 'المنيا', region: 'Upper Egypt', sort: 17 },
+    { slug: 'fayoum', name_en: 'Fayoum', name_ar: 'الفيوم', region: 'Upper Egypt', sort: 18 },
+    { slug: 'cairo', name_en: 'Cairo', name_ar: 'القاهرة', region: 'Greater Cairo', sort: 19 },
+    { slug: 'alexandria', name_en: 'Alexandria', name_ar: 'الإسكندرية', region: 'North Coast', sort: 20 },
+    { slug: 'dakahlia', name_en: 'Dakahlia', name_ar: 'الدقهلية', region: 'Delta', sort: 21 },
+    { slug: 'gharbia', name_en: 'Gharbia', name_ar: 'الغربية', region: 'Delta', sort: 22 },
+    { slug: 'kafr-el-sheikh', name_en: 'Kafr El Sheikh', name_ar: 'كفر الشيخ', region: 'Delta', sort: 23 },
+    { slug: 'damietta', name_en: 'Damietta', name_ar: 'دمياط', region: 'Delta', sort: 24 },
+    { slug: 'port-said', name_en: 'Port Said', name_ar: 'بورسعيد', region: 'Canal Zone', sort: 25 },
+    { slug: 'suez', name_en: 'Suez', name_ar: 'السويس', region: 'Canal Zone', sort: 26 },
+    { slug: 'north-sinai', name_en: 'North Sinai', name_ar: 'شمال سيناء', region: 'Sinai', sort: 27 },
+    { slug: 'south-sinai', name_en: 'South Sinai', name_ar: 'جنوب سيناء', region: 'Sinai', sort: 28 },
+    { slug: 'matrouh', name_en: 'Matrouh', name_ar: 'مطروح', region: 'North Coast', sort: 29 },
+    { slug: 'red-sea', name_en: 'Red Sea', name_ar: 'البحر الأحمر', region: 'Eastern Desert', sort: 30 },
+    { slug: 'asyut', name_en: 'Asyut', name_ar: 'أسيوط', region: 'Upper Egypt', sort: 31 },
+    { slug: 'sohag', name_en: 'Sohag', name_ar: 'سوهاج', region: 'Upper Egypt', sort: 32 },
+    { slug: 'qena', name_en: 'Qena', name_ar: 'قنا', region: 'Upper Egypt', sort: 33 },
+    { slug: 'luxor', name_en: 'Luxor', name_ar: 'الأقصر', region: 'Upper Egypt', sort: 34 },
+    { slug: 'aswan', name_en: 'Aswan', name_ar: 'أسوان', region: 'Upper Egypt', sort: 35 },
+    { slug: 'new-valley', name_en: 'New Valley', name_ar: 'الوادي الجديد', region: 'Western Desert', sort: 36 }
   ];
 
   for (const loc of locations) {
@@ -129,7 +160,19 @@ export async function seedDatabase() {
     { slug: 'agronomist', name_en: 'Agricultural Engineer', name_ar: 'مهندس زراعي (محاصيل ووقاية)', type: 'hr_specialty', sort: 1 },
     { slug: 'farm-manager', name_en: 'Farm Operations Manager', name_ar: 'مدير عام تشغيل مزارع', type: 'hr_specialty', sort: 2 },
     { slug: 'irrigation-engineer', name_en: 'Irrigation & Pumping Engineer', name_ar: 'مهندس شبكات ري وطاقة شمسية', type: 'hr_specialty', sort: 3 },
-    { slug: 'veterinarian', name_en: 'Livestock & Cattle Veterinarian', name_ar: 'طبيب بيطري مزارع وثروة حيوانية', type: 'hr_specialty', sort: 4 }
+    { slug: 'veterinarian', name_en: 'Livestock & Cattle Veterinarian', name_ar: 'طبيب بيطري مزارع وثروة حيوانية', type: 'hr_specialty', sort: 4 },
+    { slug: 'vegetable', name_en: 'Vegetables', name_ar: 'خضروات', type: 'farm_type', sort: 10 },
+    { slug: 'fruit', name_en: 'Fruit', name_ar: 'فاكهة', type: 'farm_type', sort: 11 },
+    { slug: 'mixed', name_en: 'Mixed Farming', name_ar: 'زراعة مختلطة', type: 'farm_type', sort: 12 },
+    { slug: 'poultry', name_en: 'Poultry', name_ar: 'دواجن', type: 'farm_type', sort: 13 },
+    { slug: 'seeds', name_en: 'Seeds & Seedlings', name_ar: 'تقاوي وشتلات', type: 'supplier_sector', sort: 10 },
+    { slug: 'irrigation-equipment', name_en: 'Irrigation Equipment', name_ar: 'معدات الري', type: 'supplier_sector', sort: 11 },
+    { slug: 'animal-feed', name_en: 'Animal Feed', name_ar: 'أعلاف', type: 'supplier_sector', sort: 12 },
+    { slug: 'pesticides-protection', name_en: 'Pesticides & Crop Protection', name_ar: 'مبيدات ووقاية المحاصيل', type: 'supplier_sector', sort: 13 },
+    { slug: 'consultant', name_en: 'Agricultural Consultant', name_ar: 'استشاري زراعي', type: 'hr_specialty', sort: 10 },
+    { slug: 'agricultural-engineer', name_en: 'Agricultural Engineer', name_ar: 'مهندس زراعي', type: 'hr_specialty', sort: 11 },
+    { slug: 'labor', name_en: 'Agricultural Labor', name_ar: 'عمالة زراعية', type: 'hr_specialty', sort: 12 },
+    { slug: 'contractor', name_en: 'Agricultural Contractor', name_ar: 'مقاول زراعي', type: 'hr_specialty', sort: 13 }
   ];
 
   for (const cat of categories) {
@@ -151,7 +194,7 @@ export async function seedDatabase() {
 
   // 7. Seed Real Egyptian Farm Listings
   const farmsCount = (await db.query('SELECT COUNT(*) as count FROM farms')).rows[0]?.count;
-  if (Number(farmsCount) === 0) {
+  if (config.seedSampleData && Number(farmsCount) === 0) {
     console.log('[FARMINN Seed] Seeding realistic Egyptian farm listings...');
 
     const sampleFarms = [
@@ -384,7 +427,7 @@ export async function seedDatabase() {
 
   // 8. Seed Farm Management Requests
   const mgmtCount = (await db.query('SELECT COUNT(*) as count FROM farm_management_requests')).rows[0]?.count;
-  if (Number(mgmtCount) === 0) {
+  if (config.seedSampleData && Number(mgmtCount) === 0) {
     const req1 = await db.query(
       `INSERT INTO farm_management_requests (
         owner_id, title_en, title_ar, governorate_id, area_feddan, crops_activity,
@@ -429,7 +472,7 @@ export async function seedDatabase() {
 
   // 9. Seed Partnerships & Investment Opportunities
   const partCount = (await db.query('SELECT COUNT(*) as count FROM partnerships')).rows[0]?.count;
-  if (Number(partCount) === 0) {
+  if (config.seedSampleData && Number(partCount) === 0) {
     await db.query(
       `INSERT INTO partnerships (
         user_id, title_en, title_ar, governorate_id, area_feddan, required_capital,
@@ -460,7 +503,7 @@ export async function seedDatabase() {
 
   // 10. Seed Agricultural Suppliers
   const suppCount = (await db.query('SELECT COUNT(*) as count FROM suppliers')).rows[0]?.count;
-  if (Number(suppCount) === 0) {
+  if (config.seedSampleData && Number(suppCount) === 0) {
     const suppliers = [
       {
         slug: 'delta-modern-irrigation',
@@ -521,7 +564,7 @@ export async function seedDatabase() {
 
   // 11. Seed Human Resources
   const hrCount = (await db.query('SELECT COUNT(*) as count FROM human_resources')).rows[0]?.count;
-  if (Number(hrCount) === 0) {
+  if (config.seedSampleData && Number(hrCount) === 0) {
     const specialists = [
       {
         slug: 'eng-tarek-mansour',

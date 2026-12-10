@@ -181,7 +181,7 @@ export async function handleAdminRoutes(req, res, pathname) {
       if (body && typeof body === 'object') {
         for (const [key, val] of Object.entries(body)) {
           await db.query(
-            "UPDATE website_settings SET setting_value = $1, updated_at = datetime('now') WHERE setting_key = $2",
+            "UPDATE website_settings SET setting_value = $1, updated_at = NOW() WHERE setting_key = $2",
             [String(val), key]
           );
         }

@@ -14,8 +14,8 @@
     ]
   },
   "branding": {
-    "logoPath": null,
-    "faviconPath": null,
+    "logoPath": "/public/assets/farminn-logo.svg",
+    "faviconPath": "/public/assets/farminn-logo.svg",
     "colorPalette": {
       "primary": "#2d5a27",
       "primaryContrast": "#ffffff",
