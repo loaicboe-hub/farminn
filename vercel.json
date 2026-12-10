@@ -1,17 +1,17 @@
 {
-  "version": 2,
-  "functions": {
-    "api/index.js": {
-      "includeFiles": "foundation/**"
+    "functions": {
+        "api/index.js": {
+            "includeFiles": "{foundation,public}/**"
+        },
+        "server.mjs": {
+            "includeFiles": "{foundation,public}/**"
+        }
     },
-    "server.mjs": {
-      "includeFiles": "foundation/**"
-    }
-  },
-  "rewrites": [
-    {
-      "source": "/:path*",
-      "destination": "/api?__url=/:path*"
-    }
-  ]
+    "rewrites": [
+        {
+            "destination": "/api?__url=/:path*",
+            "source": "/:path*"
+        }
+    ],
+    "version": 2
 }
