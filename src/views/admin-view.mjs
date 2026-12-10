@@ -102,7 +102,7 @@ export function renderAdminDashboard({ lang = 'en', user, metrics = {}, farms = 
     <!-- Sidebar -->
     <aside class="admin-sidebar">
       <div style="padding-bottom: var(--space-4); border-bottom: 1px solid rgba(255,255,255,0.1); margin-bottom: var(--space-2);">
-        <span style="display:inline-flex;align-items:center;justify-content:center;inline-size:86px;block-size:62px;padding:4px 6px;background:#fff;border-radius:14px;overflow:hidden;margin-bottom:8px;"><img src="${escapeHtml(settingsMap.logo_url || '/public/assets/farminn-logo.svg')}" alt="Farm INN" width="117" height="82" style="inline-size:100%;block-size:100%;object-fit:contain;display:block;"></span>
+        <span style="display:block;inline-size:96px;aspect-ratio:117 / 82;padding:6px;background:#fff;border-radius:14px;box-sizing:border-box;overflow:visible;margin-bottom:8px;"><img src="${escapeHtml(settingsMap.logo_url || '/public/assets/farminn-logo.svg')}" alt="Farm INN" width="117" height="82" style="inline-size:100%;block-size:auto;aspect-ratio:117 / 82;object-fit:contain;display:block;"></span>
         <strong style="font-size: 1.3rem; color: #fff; display: block;">FARMINN</strong>
         <span style="font-size: 0.75rem; color: #8ba98b; font-weight: 600;">
           ${isRtl ? 'لوحة الإدارة المركزية' : 'Central Admin System'}

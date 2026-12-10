@@ -222,7 +222,7 @@ export function renderHomePage({ lang, farms = [], locations = [], categories = 
 
     <section class="container" style="padding-block:3rem">
       <div class="grid grid--cols-2" style="gap:2rem;align-items:center">
-        <div><span class="brand-logo-surface" style="display:inline-flex;inline-size:86px;block-size:62px;background:#fff;border:1px solid var(--color-border);border-radius:14px;padding:4px 6px"><img src="${escapeHtml(settings.logo_url || '/public/assets/farminn-logo.svg')}" alt="Farm INN" width="117" height="82" style="inline-size:100%;block-size:100%;object-fit:contain"></span>
+        <div><span class="brand-logo-surface" style="inline-size:96px"><img src="${escapeHtml(settings.logo_url || '/public/assets/farminn-logo.svg')}" alt="Farm INN" width="117" height="82"></span>
         <h2>${isRtl ? 'عن فارم إن ومراجعة ما قبل النشر' : 'About Farm INN and review before publishing'}</h2>
         <p>${isRtl ? 'تُراجع المزارع وطلبات الإدارة والشراكات والموردون والكوادر قبل ظهورها علنًا، ولا تُعرض أرقام إلا من بيانات حقيقية في قاعدة البيانات.' : 'Farms, management and partnership requests, suppliers and HR profiles are reviewed before public display, and statistics come only from real database records.'}</p></div>
         <div class="grid grid--cols-3" style="gap:1rem">
@@ -1572,7 +1572,7 @@ export function renderSignInPage({ lang }) {
     <div class="container" style="padding-block: var(--space-12); max-inline-size: 460px;">
       <div class="card stack" style="padding: var(--space-8); gap: var(--space-5); background: #ffffff;">
         <div style="text-align: center;">
-          <img src="/public/assets/farminn-logo.svg" alt="Farm INN" width="117" height="82" style="inline-size:86px;block-size:62px;object-fit:contain;background:#fff;border:1px solid var(--color-border);border-radius:14px;padding:4px 6px">
+          <img src="/public/assets/farminn-logo.svg" alt="Farm INN" width="117" height="82" style="inline-size:96px;block-size:auto;aspect-ratio:117 / 82;object-fit:contain;margin-inline:auto">
           <h1 style="font-size: 1.8rem; font-weight: 800; color: var(--color-secondary); margin: 0 0 6px;">
             ${isRtl ? 'تسجيل الدخول إلى فارم إن' : 'Sign In to FARMINN'}
           </h1>

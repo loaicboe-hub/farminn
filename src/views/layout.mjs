@@ -81,7 +81,7 @@ export function renderShell({ lang = 'en', title = 'FARMINN', activeNav = '', us
   <style>
     /* FARMINN Agricultural Polish & Header System */
     :root {
-      --header-height: 72px;
+      --header-height: 76px;
     }
     .farminn-header {
       position: sticky;
@@ -101,15 +101,17 @@ export function renderShell({ lang = 'en', title = 'FARMINN', activeNav = '', us
       height: 100%;
       width: 100%;
       flex-wrap: nowrap;
-      gap: 12px;
+      gap: 10px;
+      min-inline-size: 0;
     }
     .brand-link {
       display: flex;
       align-items: center;
-      gap: 10px;
+      gap: 8px;
       text-decoration: none;
-      flex-shrink: 0;
-      min-width: 0;
+      flex: 0 1 auto;
+      min-inline-size: 0;
+      overflow: visible;
     }
     .brand-icon {
       display: flex;
@@ -122,12 +124,13 @@ export function renderShell({ lang = 'en', title = 'FARMINN', activeNav = '', us
       border-radius: 12px;
       flex-shrink: 0;
     }
-    .brand-logo-surface { display:inline-flex; align-items:center; justify-content:center; inline-size:58px; block-size:44px; padding:3px 5px; background:#fff; border:1px solid var(--color-border); border-radius:12px; flex-shrink:0; overflow:hidden; }
-    .brand-logo-surface img { inline-size:100%; block-size:100%; object-fit:contain; display:block; }
-    .brand-logo-surface--footer { inline-size:86px; block-size:62px; border-radius:14px; }
+    .brand-logo-surface { display:block; inline-size:60px; aspect-ratio:117 / 82; padding:0; background:transparent; border:0; flex:0 0 auto; overflow:visible; }
+    .brand-logo-surface img { inline-size:100%; block-size:auto; aspect-ratio:117 / 82; object-fit:contain; display:block; }
+    .brand-logo-surface--footer { inline-size:96px; padding:6px; background:#fff; border-radius:14px; box-sizing:border-box; }
+    .brand-text { min-inline-size:0; }
     .floating-whatsapp { position:fixed; inset-inline-end:18px; inset-block-end:18px; z-index:1100; inline-size:54px; block-size:54px; border-radius:50%; background:#25d366; color:#fff; display:flex; align-items:center; justify-content:center; box-shadow:0 10px 28px rgba(0,0,0,.24); }
     .brand-title {
-      font-size: 1.45rem;
+      font-size: 1.22rem;
       font-weight: 800;
       color: var(--color-secondary);
       letter-spacing: -0.02em;
@@ -143,22 +146,25 @@ export function renderShell({ lang = 'en', title = 'FARMINN', activeNav = '', us
       margin-top: 2px;
       white-space: nowrap;
     }
+    .farminn-main-nav { flex:1 1 auto; min-inline-size:0; display:flex; justify-content:center; }
     .farminn-nav-list {
       display: flex;
+      justify-content:center;
+      min-inline-size:0;
       align-items: center;
-      gap: 1.25rem;
+      gap: clamp(0.4rem, 0.65vw, 0.85rem);
       list-style: none;
       margin: 0;
       padding: 0;
     }
     .farminn-nav-link {
       font-weight: 600;
-      font-size: var(--text-sm);
+      font-size: 0.81rem;
       color: var(--color-text-secondary);
       transition: color 0.15s ease;
       white-space: nowrap;
       text-decoration: none;
-      padding: 0.5rem 0.25rem;
+      padding: 0.5rem 0.1rem;
     }
     .farminn-nav-link:hover,
     .farminn-nav-link[aria-current="page"] {
@@ -334,10 +340,14 @@ export function renderShell({ lang = 'en', title = 'FARMINN', activeNav = '', us
     }
 
     /* Responsive Breakpoints */
-    @media (max-width: 900px) {
-      .farminn-nav-list { display: none !important; }
+    @media (max-width: 1500px) {
+      .brand-sub { display: none; }
+    }
+    @media (max-width: 1320px) {
+      .farminn-main-nav { display: none !important; }
       .mobile-menu-toggle { display: inline-flex !important; }
       .desktop-only { display: none !important; }
+      .farminn-header-inner { justify-content: space-between; }
     }
     @media (max-width: 640px) {
       :root {
@@ -352,8 +362,9 @@ export function renderShell({ lang = 'en', title = 'FARMINN', activeNav = '', us
         width: 20px;
         height: 20px;
       }
+      .brand-logo-surface { inline-size: 50px; }
       .brand-title {
-        font-size: 1.15rem;
+        font-size: 1.05rem;
       }
       .brand-sub {
         display: none;
@@ -363,18 +374,29 @@ export function renderShell({ lang = 'en', title = 'FARMINN', activeNav = '', us
       }
       .header-btn {
         height: 34px;
-        padding-inline: 10px;
+        padding-inline: 8px;
         font-size: 0.8rem;
       }
       .lang-switcher-btn {
         height: 34px;
-        padding: 4px 10px;
+        padding: 4px 8px;
         font-size: 0.8rem;
       }
       .mobile-menu-toggle {
         width: 36px;
         height: 36px;
       }
+    }
+    @media (max-width: 420px) {
+      .farminn-header-inner { gap: 6px; }
+      .brand-link { gap: 6px; }
+      .brand-logo-surface { inline-size: 46px; }
+      .brand-title { font-size: 0.98rem; }
+      .header-actions { gap: 5px; }
+    }
+    @media (max-width: 360px) {
+      .user-btn-label { display: none; }
+      .brand-title { font-size: 0.92rem; }
     }
     .farminn-footer {
       background: #132a13;
@@ -592,14 +614,14 @@ export function renderShell({ lang = 'en', title = 'FARMINN', activeNav = '', us
         <!-- Brand Logo -->
         <a href="/${lang}" class="brand-link" title="${escapeHtml(brandName)}">
 <span class="brand-logo-surface"><img src="${escapeHtml(logoUrl)}" alt="${escapeHtml(brandName)}" width="117" height="82"></span>
-          <div>
+          <div class="brand-text">
             <span class="brand-title">${escapeHtml(brandName)}</span>
             <span class="brand-sub">${isRtl ? 'سوق وإدارة المزارع' : 'Farms Marketplace & Management'}</span>
           </div>
         </a>
 
         <!-- Desktop Navigation -->
-        <nav aria-label="Main Navigation">
+        <nav class="farminn-main-nav" aria-label="Main Navigation">
           <ul class="farminn-nav-list">
             ${navItems.map(item => `
               <li>
@@ -635,7 +657,7 @@ export function renderShell({ lang = 'en', title = 'FARMINN', activeNav = '', us
     <!-- Drawer Header -->
     <div class="mobile-drawer-header">
       <div style="display: flex; align-items: center; gap: 8px;">
-<span class="brand-logo-surface" style="inline-size:48px;block-size:36px;"><img src="${escapeHtml(logoUrl)}" alt="${escapeHtml(brandName)}" width="117" height="82"></span>
+<span class="brand-logo-surface" style="inline-size:54px;"><img src="${escapeHtml(logoUrl)}" alt="${escapeHtml(brandName)}" width="117" height="82"></span>
         <strong style="font-size: 1.2rem; color: var(--color-secondary); font-weight: 800;">
           ${escapeHtml(brandName)}
         </strong>
@@ -763,7 +785,7 @@ export function renderShell({ lang = 'en', title = 'FARMINN', activeNav = '', us
             <strong>${isRtl ? 'البريد:' : 'Email:'}</strong> ${escapeHtml(email)}<br>
             <strong>${isRtl ? 'الهاتف:' : 'Phone:'}</strong> <span dir="ltr" class="phone-number" style="direction: ltr !important; unicode-bidi: isolate !important; display: inline-block;">&lrm;${escapeHtml(phone)}</span>
           </p>
-          <p style="font-size: 0.82rem; color: #8ba98b; margin: 0;">
+          <p style="font-size: 0.81rem; color: #8ba98b; margin: 0;">
             ${isRtl ? (settings.working_hours_ar || 'الأحد – الخميس 9:00 ص – 6:00 م') : (settings.working_hours_en || 'Sun – Thu 9:00 AM – 6:00 PM')}
           </p>
         </div>

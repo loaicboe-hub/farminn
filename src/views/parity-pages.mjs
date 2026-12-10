@@ -40,7 +40,7 @@ export function renderStaticParityPage({ lang, kind }) {
   };
   const page = pages[kind] || pages.faq;
   return `<section class="container" style="padding-block:4rem;max-inline-size:860px">
-    <img src="/public/assets/farminn-logo.svg" alt="Farm INN" width="117" height="82" style="inline-size:86px;block-size:62px;object-fit:contain;background:#fff;border:1px solid var(--color-border);border-radius:14px;padding:4px 6px">
+    <img src="/public/assets/farminn-logo.svg" alt="Farm INN" width="117" height="82" style="inline-size:96px;block-size:auto;aspect-ratio:117 / 82;object-fit:contain">
     <h1 style="color:var(--color-secondary)">${escapeHtml(page.title)}</h1>
     <p style="line-height:1.9;color:var(--color-text-muted)">${escapeHtml(page.body)}</p>
     <p><a href="/${lang}/contact">${t(lang,'تواصل معنا','Contact us')}</a> · <a href="/${lang}/terms">${t(lang,'الشروط','Terms')}</a> · <a href="/${lang}/privacy">${t(lang,'الخصوصية','Privacy')}</a></p>
