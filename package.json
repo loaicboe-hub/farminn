@@ -25,6 +25,7 @@
   "author": "FARMINN",
   "license": "UNLICENSED",
   "dependencies": {
+    "nodemailer": "^10.6.6",
     "pg": "^8.23.1"
   }
 }

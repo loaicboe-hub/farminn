@@ -27,6 +27,18 @@ function loadEnv() {
 }
 loadEnv();
 
+// Fail fast in production: session/CSRF secrets must come from the environment.
+// The hardcoded values below are development-only fallbacks and must never be
+// relied on in production.
+if ((process.env.APP_ENV || 'development') === 'production') {
+  if (!process.env.SESSION_SECRET) {
+    throw new Error('SESSION_SECRET is required when APP_ENV=production. Set it in the environment; no fallback is used in production.');
+  }
+  if (!process.env.CSRF_SECRET) {
+    throw new Error('CSRF_SECRET is required when APP_ENV=production. Set it in the environment; no fallback is used in production.');
+  }
+}
+
 let projectConfig = {};
 try {
   const pcfgPath = path.join(rootDir, 'config/project.config.json');
@@ -68,8 +80,27 @@ export const config = {
   },
   
   // Auth & Security
+  // NOTE: in production the env vars are mandatory (see the fail-fast check
+  // above); these fallbacks are development-only.
   sessionSecret: process.env.SESSION_SECRET || 'farminn_development_session_secret_min32chars!',
   csrfSecret: process.env.CSRF_SECRET || 'farminn_development_csrf_secret_min32chars!',
+
+  // Analytics (env-gated: snippets are only rendered when an ID is set)
+  gaMeasurementId: process.env.GA_MEASUREMENT_ID || '',
+  metaPixelId: process.env.META_PIXEL_ID || '',
+
+  // SMTP / email delivery (empty = unconfigured; mailer logs a warning instead
+  // of sending). SMTP_PASS is the key the app reads; SMTP_PASSWORD is also
+  // accepted for backwards compatibility with older .env files. Same for
+  // SMTP_FROM vs MAIL_FROM_ADDRESS.
+  smtp: {
+    host: process.env.SMTP_HOST || '',
+    port: parseInt(process.env.SMTP_PORT || '587', 10),
+    secure: process.env.SMTP_SECURE === 'true',
+    user: process.env.SMTP_USER || '',
+    pass: process.env.SMTP_PASS || process.env.SMTP_PASSWORD || '',
+    from: process.env.SMTP_FROM || process.env.MAIL_FROM_ADDRESS || ''
+  },
   authCookieName: process.env.AUTH_COOKIE_NAME || 'farminn_session',
   cookieSecure: process.env.COOKIE_SECURE === 'true',
   allowPublicRegistration: process.env.ALLOW_PUBLIC_REGISTRATION !== 'false', // Enabled for FARMINN marketplace

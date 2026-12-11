@@ -64,7 +64,7 @@ export function renderSupplierApplyPage({ lang }) {
     <script>
       document.getElementById('supplier-apply-form').addEventListener('submit', async e => {
         e.preventDefault(); const data = Object.fromEntries(new FormData(e.target)); data.privacyConsent = Boolean(data.privacyConsent);
-        const res = await fetch('/api/suppliers/apply', {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});
+        const res = await window.farminnFetch('/api/suppliers/apply', {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});
         const out = await res.json().catch(()=>({}));
         document.getElementById('supplier-apply-status').textContent = res.ok ? '${t(lang,'تم استلام الطلب وهو قيد المراجعة','Application received and pending review')}' : (out.error || 'Error');
       });
@@ -96,7 +96,7 @@ export function renderHrApplyPage({ lang }) {
     <script>
       document.getElementById('hr-apply-form').addEventListener('submit', async e => {
         e.preventDefault();
-        const res = await fetch('/api/human-resources/apply', {method:'POST',body:new FormData(e.target)});
+        const res = await window.farminnFetch('/api/human-resources/apply', {method:'POST',body:new FormData(e.target)});
         const out = await res.json().catch(()=>({}));
         document.getElementById('hr-apply-status').textContent = res.ok ? '${t(lang,'تم استلام الطلب وهو قيد المراجعة','Application received and pending review')}' : (out.error || 'Error');
       });
@@ -200,13 +200,13 @@ export function renderPortalParityPage({ lang, section, user, locations = [], da
         document.getElementById('portal-form')?.addEventListener('submit', async e => {
           e.preventDefault(); const data = Object.fromEntries(new FormData(e.target));
           ['isQuickSale','acceptsInstallments','acceptsExchange'].forEach(k => data[k] = Boolean(data[k]));
-          const res = await fetch(url, {method,headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});
+          const res = await window.farminnFetch(url, {method,headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});
           const out = await res.json().catch(()=>({}));
           document.getElementById('portal-status').textContent = res.ok ? '${t(lang,'تم الحفظ بنجاح','Saved successfully')}' : (out.error || 'Error');
         });
       }
       async function proposalStatus(id,status) {
-        const res = await fetch('/api/my/management/proposals/'+id+'/status',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({status})});
+        const res = await window.farminnFetch('/api/my/management/proposals/'+id+'/status',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({status})});
         if (res.ok) location.reload(); else alert((await res.json().catch(()=>({}))).error || 'Error');
       }
     </script>
@@ -230,7 +230,7 @@ export function renderPartnershipDetailPage({ lang, partnership }) {
     <script>
       document.getElementById('partnership-apply-form').addEventListener('submit', async e => {
         e.preventDefault(); const data = Object.fromEntries(new FormData(e.target));
-        const res = await fetch('/api/partnerships/${p.id}/apply',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});
+        const res = await window.farminnFetch('/api/partnerships/${p.id}/apply',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});
         document.getElementById('partnership-status').textContent = res.ok ? '${t(lang,'تم إرسال الطلب','Application sent')}' : ((await res.json().catch(()=>({}))).error || 'Error');
       });
     </script>

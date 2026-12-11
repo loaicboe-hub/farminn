@@ -1,12 +1,13 @@
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
+import zlib from 'node:zlib';
 import { fileURLToPath } from 'node:url';
 
 import { config } from './src/config.mjs';
 import { db } from './src/db/index.mjs';
 import { runMigrations } from './src/db/migrate.mjs';
-import { setSecurityHeaders, parseCookies, setCookie } from './src/middleware/security.mjs';
+import { setSecurityHeaders, parseCookies, setCookie, ensureCsrfCookie, verifyCsrfRequest } from './src/middleware/security.mjs';
 import { getSessionUser } from './src/middleware/auth.mjs';
 
 import { handleAuthRoutes } from './src/routes/auth.mjs';
@@ -82,6 +83,59 @@ export async function ensureDatabaseReady() {
 
 export async function app(req, res) {
   setSecurityHeaders(res);
+
+  // Issue the double-submit CSRF cookie on every request (if absent) so
+  // browser clients can echo it back on mutating API calls.
+  ensureCsrfCookie(req, res);
+
+  // Transparently gzip-compress text responses when the client accepts gzip.
+  // Node flushes headers as soon as writeHead() is called, so intercept it:
+  // buffer the status/headers and flush them from the wrapped res.end, after
+  // deciding on compression. Headers set via setHeader (security headers,
+  // cookies) still merge in when the real writeHead runs.
+  const originalWriteHead = res.writeHead.bind(res);
+  const originalEnd = res.end.bind(res);
+  let pendingHead = null;
+  res.writeHead = function deferredWriteHead(statusCode, statusMessage, headers) {
+    if (typeof statusMessage === 'object' && statusMessage !== null) {
+      headers = statusMessage;
+      statusMessage = undefined;
+    }
+    pendingHead = { statusCode, statusMessage, headers: { ...(headers || {}) } };
+    return res;
+  };
+  res.end = function gzipAwareEnd(chunk, encoding, callback) {
+    if (typeof chunk === 'function') { callback = chunk; chunk = undefined; encoding = undefined; }
+    else if (typeof encoding === 'function') { callback = encoding; encoding = undefined; }
+    const flushHead = (extraHeaders) => {
+      if (!pendingHead) return;
+      const merged = { ...pendingHead.headers, ...(extraHeaders || {}) };
+      if (pendingHead.statusMessage !== undefined) originalWriteHead(pendingHead.statusCode, pendingHead.statusMessage, merged);
+      else originalWriteHead(pendingHead.statusCode, merged);
+      pendingHead = null;
+    };
+    if (chunk === undefined || chunk === null) { flushHead(); return originalEnd(chunk, callback); }
+    const buf = Buffer.isBuffer(chunk)
+      ? chunk
+      : Buffer.from(String(chunk), typeof encoding === 'string' ? encoding : 'utf8');
+    const headerValue = (name) => {
+      if (pendingHead && pendingHead.headers) {
+        for (const key of Object.keys(pendingHead.headers)) {
+          if (key.toLowerCase() === name.toLowerCase()) return pendingHead.headers[key];
+        }
+      }
+      return res.getHeader(name);
+    };
+    const contentType = String(headerValue('Content-Type') || '');
+    const compressible = /^(text\/html|text\/css|application\/javascript)/.test(contentType);
+    const acceptsGzip = String(req.headers['accept-encoding'] || '').includes('gzip');
+    if (compressible && buf.length > 512 && acceptsGzip && !headerValue('Content-Encoding')) {
+      flushHead({ 'Content-Encoding': 'gzip', Vary: 'Accept-Encoding' });
+      return originalEnd(zlib.gzipSync(buf), callback);
+    }
+    flushHead();
+    return originalEnd(buf, callback);
+  };
 
   // 0. Ensure Database is ready for Serverless invocations
   await ensureDatabaseReady();
@@ -160,6 +214,14 @@ export async function app(req, res) {
           res.end(JSON.stringify({ error: 'Invalid origin' }));
           return;
         }
+      }
+      // Double-submit CSRF gate: mutating API calls must echo the farminn_csrf
+      // cookie value in the X-CSRF-Token header. This single gate covers the
+      // parity/auth/my/admin/marketplace handlers dispatched below.
+      if (!verifyCsrfRequest(req)) {
+        res.writeHead(403, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify({ error: 'CSRF token missing or invalid' }));
+        return;
       }
       const parityHandled = await handleParityRoutes(req, res, pathname, queryParams);
       if (parityHandled) return;

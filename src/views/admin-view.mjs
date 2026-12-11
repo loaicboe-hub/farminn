@@ -572,6 +572,23 @@ export function renderAdminDashboard({ lang = 'en', user, metrics = {}, farms = 
   </div>
 
   <script>
+    // CSRF-aware fetch for mutating API calls: reads the double-submit
+    // farminn_csrf cookie and echoes it in the X-CSRF-Token header.
+    // Works with JSON and FormData bodies (Content-Type is never forced).
+    window.farminnFetch = function(url, options) {
+      options = options || {};
+      const match = document.cookie.match(/(?:^|;\\s*)farminn_csrf=([^;]*)/);
+      const token = match ? decodeURIComponent(match[1]) : '';
+      if (token) {
+        if (options.headers instanceof Headers) {
+          options.headers.set('X-CSRF-Token', token);
+        } else {
+          options.headers = Object.assign({}, options.headers, { 'X-CSRF-Token': token });
+        }
+      }
+      return fetch(url, options);
+    };
+
     // Tab switching
     const navLinks = document.querySelectorAll('.admin-nav-link[data-tab]');
     const tabSections = document.querySelectorAll('.tab-section');
@@ -595,7 +612,7 @@ export function renderAdminDashboard({ lang = 'en', user, metrics = {}, farms = 
         const id = this.getAttribute('data-id');
         const status = this.getAttribute('data-status');
         try {
-          const res = await fetch('/api/admin/farms/' + id + '/status', {
+          const res = await window.farminnFetch('/api/admin/farms/' + id + '/status', {
             method: 'PUT',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ status })
@@ -613,7 +630,7 @@ export function renderAdminDashboard({ lang = 'en', user, metrics = {}, farms = 
         const id = this.getAttribute('data-id');
         const isFeatured = this.getAttribute('data-featured') === '1';
         try {
-          const res = await fetch('/api/admin/farms/' + id + '/status', {
+          const res = await window.farminnFetch('/api/admin/farms/' + id + '/status', {
             method: 'PUT',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ isFeatured })
@@ -626,7 +643,7 @@ export function renderAdminDashboard({ lang = 'en', user, metrics = {}, farms = 
     });
 
     document.querySelectorAll('.admin-status-btn').forEach(btn => btn.addEventListener('click', async () => {
-      const res = await fetch('/api/admin/' + btn.dataset.resource + '/' + btn.dataset.id + '/status', {
+      const res = await window.farminnFetch('/api/admin/' + btn.dataset.resource + '/' + btn.dataset.id + '/status', {
         method: 'PUT', headers: {'Content-Type':'application/json'}, body: JSON.stringify({status: btn.dataset.status})
       });
       if (res.ok) location.reload(); else alert((await res.json().catch(()=>({}))).error || 'Error');
@@ -637,7 +654,7 @@ export function renderAdminDashboard({ lang = 'en', user, metrics = {}, farms = 
       e.preventDefault();
       const data = Object.fromEntries(new FormData(this).entries());
       try {
-        const res = await fetch('/api/admin/settings', {
+        const res = await window.farminnFetch('/api/admin/settings', {
           method: 'PUT',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(data)
@@ -656,7 +673,7 @@ export function renderAdminDashboard({ lang = 'en', user, metrics = {}, farms = 
 
     // Admin Logout
     document.getElementById('admin-logout-btn')?.addEventListener('click', async function() {
-      await fetch('/api/auth/logout', { method: 'POST' });
+      await window.farminnFetch('/api/auth/logout', { method: 'POST' });
       window.location.href = '/${lang}';
     });
   </script>

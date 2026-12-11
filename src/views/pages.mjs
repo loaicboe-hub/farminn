@@ -500,7 +500,7 @@ export function renderFarmsPage({ lang, farms = [], total = 0, locations = [], f
             <button class="btn btn--outline btn--sm">${isRtl?'فعّل تنبيه البحث':'Create search alert'}</button>
             <span id="search-alert-status"></span>
           </form>
-          <script>document.getElementById('search-alert-form')?.addEventListener('submit',async e=>{e.preventDefault();const data=Object.fromEntries(new FormData(e.target));data.criteria=Object.fromEntries(new URLSearchParams(location.search));const res=await fetch('/api/alerts',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});document.getElementById('search-alert-status').textContent=res.ok?'${isRtl?'تم حفظ التنبيه':'Alert saved'}':(await res.json().catch(()=>({}))).error||'Error'})</script>
+          <script>document.getElementById('search-alert-form')?.addEventListener('submit',async e=>{e.preventDefault();const data=Object.fromEntries(new FormData(e.target));data.criteria=Object.fromEntries(new URLSearchParams(location.search));const res=await window.farminnFetch('/api/alerts',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});document.getElementById('search-alert-status').textContent=res.ok?'${isRtl?'تم حفظ التنبيه':'Alert saved'}':(await res.json().catch(()=>({}))).error||'Error'})</script>
         </div>
       ` : `
         <div class="grid grid--cols-3" style="gap: var(--space-6);">
@@ -635,8 +635,8 @@ export function renderFarmDetailPage({ lang, farm, media = [], documents = [] })
           <button class="btn btn--outline btn--sm">${isRtl?'إرسال البلاغ':'Send report'}</button><span id="report-status"></span></form>
       </div>
       <script>
-        async function farmAction(action){const res=await fetch('/api/farms/${escapeHtml(farm.slug)}/'+action,{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'});document.getElementById('farm-action-status').textContent=res.ok?'${isRtl?'تم الحفظ':'Saved'}':(await res.json().catch(()=>({}))).error||'Error'}
-        [['visit-form','visit','visit-status'],['report-form','report','report-status']].forEach(([formId,action,statusId])=>document.getElementById(formId)?.addEventListener('submit',async e=>{e.preventDefault();const data=Object.fromEntries(new FormData(e.target));const res=await fetch('/api/farms/${escapeHtml(farm.slug)}/'+action,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});document.getElementById(statusId).textContent=res.ok?'${isRtl?'تم الإرسال':'Sent'}':(await res.json().catch(()=>({}))).error||'Error'}));
+        async function farmAction(action){const res=await window.farminnFetch('/api/farms/${escapeHtml(farm.slug)}/'+action,{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'});document.getElementById('farm-action-status').textContent=res.ok?'${isRtl?'تم الحفظ':'Saved'}':(await res.json().catch(()=>({}))).error||'Error'}
+        [['visit-form','visit','visit-status'],['report-form','report','report-status']].forEach(([formId,action,statusId])=>document.getElementById(formId)?.addEventListener('submit',async e=>{e.preventDefault();const data=Object.fromEntries(new FormData(e.target));const res=await window.farminnFetch('/api/farms/${escapeHtml(farm.slug)}/'+action,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});document.getElementById(statusId).textContent=res.ok?'${isRtl?'تم الإرسال':'Sent'}':(await res.json().catch(()=>({}))).error||'Error'}));
       </script>
 
       <!-- Photo Gallery Grid -->
@@ -791,10 +791,10 @@ export function renderFarmDetailPage({ lang, farm, media = [], documents = [] })
         const formData = new FormData(this);
         const data = Object.fromEntries(formData.entries());
         statusBox.style.display = 'block';
-        statusBox.innerHTML = '${isRtl ? 'جارٍ الإرسال...' : 'Submitting...'}';
+        statusBox.textContent = '${isRtl ? 'جارٍ الإرسال...' : 'Submitting...'}';
 
         try {
-          const res = await fetch('/api/farms/${farm.slug}/inquire', {
+          const res = await window.farminnFetch('/api/farms/${farm.slug}/inquire', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify(data)
@@ -802,15 +802,15 @@ export function renderFarmDetailPage({ lang, farm, media = [], documents = [] })
           const resData = await res.json();
           if (res.ok) {
             statusBox.style.color = 'var(--color-success)';
-            statusBox.innerHTML = '✔ ' + (resData.message || '${isRtl ? 'تم إرسال الطلب بنجاح' : 'Inquiry sent successfully'}');
+            statusBox.textContent = '✔ ' + (resData.message || '${isRtl ? 'تم إرسال الطلب بنجاح' : 'Inquiry sent successfully'}');
             this.reset();
           } else {
             statusBox.style.color = 'var(--color-danger)';
-            statusBox.innerHTML = '✖ ' + (resData.error || 'Error submitting');
+            statusBox.textContent = '✖ ' + (resData.error || 'Error submitting');
           }
         } catch (err) {
           statusBox.style.color = 'var(--color-danger)';
-          statusBox.innerHTML = '✖ ' + err.message;
+          statusBox.textContent = '✖ ' + err.message;
         }
       });
     </script>
@@ -1102,7 +1102,7 @@ export function renderManagementPage({ lang, requests = [], locations = [], filt
         e.preventDefault();
         const data = Object.fromEntries(new FormData(this).entries());
         try {
-          const res = await fetch('/api/management', {
+          const res = await window.farminnFetch('/api/management', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify(data)
@@ -1124,7 +1124,7 @@ export function renderManagementPage({ lang, requests = [], locations = [], filt
         const data = Object.fromEntries(new FormData(this).entries());
         const reqId = data.requestId;
         try {
-          const res = await fetch('/api/management/requests/' + reqId + '/proposals', {
+          const res = await window.farminnFetch('/api/management/requests/' + reqId + '/proposals', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify(data)
@@ -1299,7 +1299,7 @@ export function renderQuickBuyPage({ lang, locations = [] }) {
         data.acceptsInstallments = Boolean(data.acceptsInstallments); data.acceptsExchange = Boolean(data.acceptsExchange);
         data.assets = [...document.querySelectorAll('[data-asset-row]')].map(row => ({type:row.dataset.assetRow,description:row.querySelector('[data-asset-description]').value,estimatedValue:Number(row.querySelector('[data-asset-value]').value||0)}));
         try {
-          const res = await fetch('/api/quick-buy', {
+          const res = await window.farminnFetch('/api/quick-buy', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify(data)
@@ -1406,7 +1406,7 @@ export function renderQuickSellPage({ lang, locations = [] }) {
         data.installments = !!data.installments;
         data.exchange = !!data.exchange;
         try {
-          const res = await fetch('/api/quick-sell', {
+          const res = await window.farminnFetch('/api/quick-sell', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify(data)
@@ -1687,7 +1687,7 @@ export function renderSignInPage({ lang }) {
         msgBox.style.display = 'none';
         const data = Object.fromEntries(new FormData(this).entries());
         try {
-          const res = await fetch('/api/auth/login', {
+          const res = await window.farminnFetch('/api/auth/login', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify(data)
@@ -1712,7 +1712,7 @@ export function renderSignInPage({ lang }) {
         msgBox.style.display = 'none';
         const data = Object.fromEntries(new FormData(this).entries());
         try {
-          const res = await fetch('/api/auth/register', {
+          const res = await window.farminnFetch('/api/auth/register', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify(data)
@@ -1950,7 +1950,7 @@ export function renderContactPage({ lang, settings = {} }) {
           </button>
           <div id="contact-status" role="status"></div>
         </form>
-        <script>document.getElementById('contact-form')?.addEventListener('submit',async e=>{e.preventDefault();const data=Object.fromEntries(new FormData(e.target));const res=await fetch('/api/contact',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});document.getElementById('contact-status').textContent=res.ok?'${isRtl?'تم إرسال رسالتك':'Message sent'}':(await res.json().catch(()=>({}))).error||'Error'})</script>
+        <script>document.getElementById('contact-form')?.addEventListener('submit',async e=>{e.preventDefault();const data=Object.fromEntries(new FormData(e.target));const res=await window.farminnFetch('/api/contact',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});document.getElementById('contact-status').textContent=res.ok?'${isRtl?'تم إرسال رسالتك':'Message sent'}':(await res.json().catch(()=>({}))).error||'Error'})</script>
       </div>
     </div>
   `;

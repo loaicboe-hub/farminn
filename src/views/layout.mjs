@@ -1,4 +1,5 @@
 import { escapeHtml } from '../../foundation/security/input-sanitizer.mjs';
+import { config } from '../config.mjs';
 
 export function renderShell({ lang = 'en', title = 'FARMINN', activeNav = '', user = null, settings = {}, content = '' }) {
   const isRtl = lang === 'ar';
@@ -77,6 +78,29 @@ export function renderShell({ lang = 'en', title = 'FARMINN', activeNav = '', us
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+${config.gaMeasurementId ? `
+  <!-- Google Analytics 4 (only when GA_MEASUREMENT_ID is set) -->
+  <script async src="https://www.googletagmanager.com/gtag/js?id=${escapeHtml(config.gaMeasurementId)}"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('js', new Date());
+    gtag('config', '${escapeHtml(config.gaMeasurementId)}');
+  </script>` : ''}${config.metaPixelId ? `
+  <!-- Meta Pixel (only when META_PIXEL_ID is set) -->
+  <script>
+    !function(f,b,e,v,n,t,s)
+    {if(f.fbq)return;n=f.fbq=function(){n.callMethod?
+    n.callMethod.apply(n,arguments):n.queue.push(arguments)};
+    if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';
+    n.queue=[];t=b.createElement(e);t.async=!0;
+    t.src=v;s=b.getElementsByTagName(e)[0];
+    s.parentNode.insertBefore(t,s)}(window, document,'script',
+    'https://connect.facebook.net/en_US/fbevents.js');
+    fbq('init', '${escapeHtml(config.metaPixelId)}');
+    fbq('track', 'PageView');
+  </script>
+  <noscript><img height="1" width="1" style="display:none" src="https://www.facebook.com/tr?id=${escapeHtml(config.metaPixelId)}&ev=PageView&noscript=1" /></noscript>` : ''}
   
   <style>
     /* FARMINN Agricultural Polish & Header System */
@@ -800,6 +824,23 @@ export function renderShell({ lang = 'en', title = 'FARMINN', activeNav = '', us
 
   <!-- Script for Language Switch, Logout, and Mobile Menu Drawer -->
   <script>
+    // CSRF-aware fetch for mutating API calls: reads the double-submit
+    // farminn_csrf cookie and echoes it in the X-CSRF-Token header.
+    // Works with JSON and FormData bodies (Content-Type is never forced).
+    window.farminnFetch = function(url, options) {
+      options = options || {};
+      const match = document.cookie.match(/(?:^|;\\s*)farminn_csrf=([^;]*)/);
+      const token = match ? decodeURIComponent(match[1]) : '';
+      if (token) {
+        if (options.headers instanceof Headers) {
+          options.headers.set('X-CSRF-Token', token);
+        } else {
+          options.headers = Object.assign({}, options.headers, { 'X-CSRF-Token': token });
+        }
+      }
+      return fetch(url, options);
+    };
+
     // Language Switcher preserving path across all buttons (header + drawer)
     document.querySelectorAll('.lang-switcher-btn').forEach(function(btn) {
       btn.addEventListener('click', function(e) {
@@ -886,7 +927,7 @@ export function renderShell({ lang = 'en', title = 'FARMINN', activeNav = '', us
     ['logout-btn', 'drawer-logout-btn'].forEach(function(id) {
       document.getElementById(id)?.addEventListener('click', async function() {
         try {
-          await fetch('/api/auth/logout', { method: 'POST' });
+          await window.farminnFetch('/api/auth/logout', { method: 'POST' });
           window.location.href = '/${lang}';
         } catch (e) {
           window.location.reload();
