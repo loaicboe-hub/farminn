@@ -31,6 +31,7 @@ import {
   renderContactPage,
   renderTermsPage,
   renderSignInPage,
+  renderResetPasswordPage,
   renderUserDashboardPage
 } from './src/views/pages.mjs';
 import { renderAdminDashboard } from './src/views/admin-view.mjs';
@@ -649,6 +650,16 @@ export async function app(req, res) {
         }
         const bodyHtml = renderSignInPage({ lang });
         const pageHtml = renderShell({ lang, title: lang === 'ar' ? 'تسجيل الدخول' : 'Sign In', activeNav: 'signIn', user, settings, content: bodyHtml });
+        res.writeHead(200, { 'Content-Type': 'text/html; charset=UTF-8' });
+        res.end(pageHtml);
+        return;
+      }
+
+      // Reset Password (/:lang/reset-password?token=...)
+      if (subpath === '/reset-password') {
+        const token = String(queryParams.get('token') || '');
+        const bodyHtml = renderResetPasswordPage({ lang, token });
+        const pageHtml = renderShell({ lang, title: lang === 'ar' ? 'تعيين كلمة مرور جديدة' : 'Reset Password', activeNav: 'signIn', user, settings, content: bodyHtml });
         res.writeHead(200, { 'Content-Type': 'text/html; charset=UTF-8' });
         res.end(pageHtml);
         return;

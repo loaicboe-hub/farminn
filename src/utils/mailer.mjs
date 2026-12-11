@@ -5,9 +5,9 @@ import { config } from '../config.mjs';
 // configured (host + user + pass); otherwise callers get `false` and a server
 // warning is logged — no email is silently pretended to have been sent.
 //
-// NOTE: nothing in the app sends mail yet. The password-reset route stores a
-// reset token but there is no reset-confirm page/route to link to, so wiring
-// the reset email is pending that page plus real SMTP credentials.
+// NOTE: the password-reset route sends the reset link through this module
+// when SMTP is configured. Until real SMTP credentials are supplied, sending
+// stays disabled and no email is ever pretended.
 
 let transporter = null;
 

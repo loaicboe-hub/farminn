@@ -1616,6 +1616,24 @@ export function renderSignInPage({ lang }) {
           </button>
         </form>
 
+        <div style="text-align: center; font-size: 0.9rem;">
+          <a href="#" id="forgot-toggle">${isRtl ? 'نسيت كلمة المرور؟' : 'Forgot your password?'}</a>
+        </div>
+
+        <!-- Forgot Password Form (hidden initially) -->
+        <form id="forgot-form" class="stack" style="gap: var(--space-4); display: none;">
+          <div class="form-group" style="margin: 0;">
+            <label class="form-label">${isRtl ? 'البريد الإلكتروني' : 'Email Address'}</label>
+            <input type="email" name="email" required class="form-control" placeholder="user@example.com">
+          </div>
+          <button type="submit" class="btn btn--primary" style="height: 46px; font-weight: 700;">
+            ${isRtl ? 'أرسل رابط إعادة التعيين' : 'Send Reset Link'}
+          </button>
+          <p style="color: var(--color-text-muted); margin: 0; font-size: 0.85rem; text-align: center;">
+            ${isRtl ? 'إذا كان البريد مسجلاً لدينا، ستصلك تعليمات إعادة التعيين.' : 'If the email is registered, reset instructions will be sent to it.'}
+          </p>
+        </form>
+
         <!-- Register Form (hidden initially) -->
         <form id="register-form" class="stack" style="gap: var(--space-4); display: none;">
           <div class="form-group" style="margin: 0;">
@@ -1729,6 +1747,125 @@ export function renderSignInPage({ lang }) {
           msgBox.style.display = 'block';
           msgBox.style.color = 'var(--color-danger)';
           msgBox.innerText = e.message;
+        }
+      });
+
+      const forgotToggle = document.getElementById('forgot-toggle');
+      const formForgot = document.getElementById('forgot-form');
+      forgotToggle.addEventListener('click', (e) => {
+        e.preventDefault();
+        const show = formForgot.style.display === 'none';
+        formForgot.style.display = show ? 'flex' : 'none';
+        formLogin.style.display = show ? 'none' : 'flex';
+        formReg.style.display = 'none';
+      });
+
+      formForgot.addEventListener('submit', async function(e) {
+        e.preventDefault();
+        msgBox.style.display = 'none';
+        const data = Object.fromEntries(new FormData(this).entries());
+        try {
+          const res = await window.farminnFetch('/api/auth/forgot-password', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(data)
+          });
+          const resData = await res.json();
+          msgBox.style.display = 'block';
+          msgBox.style.color = 'var(--color-success)';
+          msgBox.innerText = resData.message || '${isRtl ? 'إذا كان البريد مسجلاً لدينا، ستصلك تعليمات إعادة التعيين.' : 'If the email is registered, reset instructions will be sent to it.'}';
+          formForgot.style.display = 'none';
+          formLogin.style.display = 'flex';
+        } catch (e) {
+          msgBox.style.display = 'block';
+          msgBox.style.color = 'var(--color-danger)';
+          msgBox.innerText = e.message;
+        }
+      });
+    </script>
+  `;
+}
+
+export function renderResetPasswordPage({ lang, token = '' }) {
+  const isRtl = lang === 'ar';
+
+  return `
+    <div class="container" style="padding-block: var(--space-12); max-inline-size: 460px;">
+      <div class="card stack" style="padding: var(--space-8); gap: var(--space-5); background: #ffffff;">
+        <div style="text-align: center;">
+          <img src="/public/assets/farminn-logo.svg" alt="Farm INN" width="117" height="82" style="inline-size:96px;block-size:auto;aspect-ratio:117 / 82;object-fit:contain;margin-inline:auto">
+          <h1 style="font-size: 1.8rem; font-weight: 800; color: var(--color-secondary); margin: 0 0 6px;">
+            ${isRtl ? 'تعيين كلمة مرور جديدة' : 'Set a New Password'}
+          </h1>
+          <p style="color: var(--color-text-muted); margin: 0; font-size: 0.95rem;">
+            ${isRtl ? 'الرابط صالح لمدة 30 دقيقة ويُستخدم مرة واحدة فقط' : 'The link is valid for 30 minutes and can be used once'}
+          </p>
+        </div>
+
+        ${token ? `
+        <form id="reset-form" class="stack" style="gap: var(--space-4);">
+          <input type="hidden" name="token" value="${escapeHtml(token)}">
+          <div class="form-group" style="margin: 0;">
+            <label class="form-label">${isRtl ? 'كلمة المرور الجديدة' : 'New Password'}</label>
+            <input type="password" name="newPassword" required minlength="8" class="form-control" placeholder="••••••••">
+          </div>
+          <div class="form-group" style="margin: 0;">
+            <label class="form-label">${isRtl ? 'تأكيد كلمة المرور' : 'Confirm New Password'}</label>
+            <input type="password" name="confirmPassword" required minlength="8" class="form-control" placeholder="••••••••">
+          </div>
+          <button type="submit" class="btn btn--primary" style="height: 46px; font-weight: 700;">
+            ${isRtl ? 'تعيين كلمة المرور' : 'Reset Password'}
+          </button>
+        </form>
+        <div style="text-align: center; font-size: 0.9rem;">
+          <a href="/${lang}/sign-in">${isRtl ? 'العودة لتسجيل الدخول' : 'Back to Sign In'}</a>
+        </div>
+        ` : `
+        <p style="text-align: center; color: var(--color-danger);">
+          ${isRtl ? 'رابط إعادة التعيين غير صالح. اطلب رابطاً جديداً من صفحة تسجيل الدخول.' : 'This reset link is invalid. Please request a new one from the sign-in page.'}
+        </p>
+        <div style="text-align: center; font-size: 0.9rem;">
+          <a href="/${lang}/sign-in">${isRtl ? 'العودة لتسجيل الدخول' : 'Back to Sign In'}</a>
+        </div>
+        `}
+
+        <div id="reset-msg" style="font-size: 0.9rem; text-align: center; display: none;"></div>
+      </div>
+    </div>
+
+    <script>
+      const resetForm = document.getElementById('reset-form');
+      const resetMsg = document.getElementById('reset-msg');
+      resetForm?.addEventListener('submit', async function(e) {
+        e.preventDefault();
+        resetMsg.style.display = 'none';
+        const data = Object.fromEntries(new FormData(this).entries());
+        if (data.newPassword !== data.confirmPassword) {
+          resetMsg.style.display = 'block';
+          resetMsg.style.color = 'var(--color-danger)';
+          resetMsg.textContent = '${isRtl ? 'كلمتا المرور غير متطابقتين' : 'Passwords do not match'}';
+          return;
+        }
+        try {
+          const res = await window.farminnFetch('/api/auth/reset-password', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ token: data.token, newPassword: data.newPassword })
+          });
+          const resData = await res.json();
+          resetMsg.style.display = 'block';
+          if (res.ok) {
+            resetMsg.style.color = 'var(--color-success)';
+            resetMsg.textContent = resData.message || '${isRtl ? 'تم تعيين كلمة المرور، يمكنك تسجيل الدخول الآن' : 'Password reset. You can now sign in.'}';
+            resetForm.style.display = 'none';
+          } else {
+            resetMsg.style.color = 'var(--color-danger)';
+            resetMsg.textContent = resData.error || 'Reset failed';
+          }
+        } catch (e) {
+          resetMsg.style.display = 'block';
+          resetMsg.style.color = 'var(--color-danger)';
+          resetMsg.textContent = e.message;
         }
       });
     </script>

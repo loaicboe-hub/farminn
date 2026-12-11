@@ -6,7 +6,7 @@ import {
   validateUploadMeta, sniffUpload
 } from '../src/parity/validation.mjs';
 import { renderShell } from '../src/views/layout.mjs';
-import { renderHomePage, renderSignInPage } from '../src/views/pages.mjs';
+import { renderHomePage, renderSignInPage, renderResetPasswordPage } from '../src/views/pages.mjs';
 import {
   renderSupplierApplyPage, renderHrApplyPage, renderStaticParityPage
 } from '../src/views/parity-pages.mjs';
@@ -46,6 +46,19 @@ test('supplied Farm INN logo SVG asset is present and used in shell/auth/home', 
   assert.match(signIn, /farminn-logo\.svg/);
   assert.doesNotMatch(signIn, /otp-form|\/api\/auth\/otp\//i);
   assert.match(renderHomePage({ lang: 'en', stats: { listings: 2, feddans: 30, opportunities: 3, governorates: 1 } }), /farminn-logo\.svg/);
+});
+
+test('reset-password page renders the form with a token and an invalid-link notice without one', () => {
+  const withToken = renderResetPasswordPage({ lang: 'ar', token: 'abc123' });
+  assert.match(withToken, /reset-form/);
+  assert.match(withToken, /value="abc123"/);
+  assert.match(withToken, /\/api\/auth\/reset-password/);
+  assert.doesNotMatch(withToken, /رابط إعادة التعيين غير صالح/);
+  const withoutToken = renderResetPasswordPage({ lang: 'en', token: '' });
+  assert.match(withoutToken, /This reset link is invalid/);
+  assert.doesNotMatch(withoutToken, /<form id="reset-form"/);
+  assert.match(renderSignInPage({ lang: 'ar' }), /forgot-form/);
+  assert.match(renderSignInPage({ lang: 'en' }), /\/api\/auth\/forgot-password/);
 });
 
 test('parity pages render application and legal content', () => {
