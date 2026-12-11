@@ -807,10 +807,10 @@ export function renderShell({ lang = 'en', title = 'FARMINN', activeNav = '', us
         const targetLang = this.getAttribute('data-target-lang');
         const currentPath = window.location.pathname;
         let newPath = '/' + targetLang;
-        if (currentPath.startsWith('/en')) {
-          newPath = currentPath.replace(/^\/en/, '/' + targetLang);
-        } else if (currentPath.startsWith('/ar')) {
-          newPath = currentPath.replace(/^\/ar/, '/' + targetLang);
+        if (currentPath === '/en' || currentPath.startsWith('/en/')) {
+          newPath = '/' + targetLang + currentPath.slice(3);
+        } else if (currentPath === '/ar' || currentPath.startsWith('/ar/')) {
+          newPath = '/' + targetLang + currentPath.slice(3);
         }
         document.cookie = 'site_lang=' + targetLang + '; path=/; max-age=31536000';
         window.location.href = newPath + window.location.search;
