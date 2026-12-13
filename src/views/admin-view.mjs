@@ -1,4 +1,5 @@
 import { escapeHtml } from '../../foundation/security/input-sanitizer.mjs';
+import { roleLabel, accountTypeLabel, statusLabel, purposeLabel } from '../utils/labels.mjs';
 
 function formatNumber(num) {
   if (!num) return '0';
@@ -168,7 +169,7 @@ export function renderAdminDashboard({ lang = 'en', user, metrics = {}, farms = 
 
         <div class="cluster" style="gap: 12px;">
           <span style="font-size: 0.88rem; font-weight: 600; color: var(--color-text-secondary);">
-            ${escapeHtml(user.full_name)} (${user.role_name || user.role_slug})
+            ${escapeHtml(user.full_name)} (${roleLabel(user.role_slug, isRtl)})
           </span>
           <button type="button" class="btn btn--sm btn--ghost" id="admin-logout-btn">
             ${isRtl ? 'خروج' : 'Logout'}
@@ -277,18 +278,18 @@ export function renderAdminDashboard({ lang = 'en', user, metrics = {}, farms = 
                     <td>
                       <strong>${escapeHtml(isRtl ? (f.title_ar || f.title_en) : f.title_en)}</strong>
                       <div style="font-size: 0.75rem; color: var(--color-text-muted);">
-                        ${f.purpose.toUpperCase()} · ${f.owner_name || 'Admin'}
+                        ${purposeLabel(f.purpose, isRtl)} · ${f.owner_name || (isRtl ? 'المسؤول' : 'Admin')}
                       </div>
                     </td>
                     <td>${escapeHtml(f.gov_name_en)}</td>
-                    <td>${f.area_feddan} feddan</td>
+                    <td>${f.area_feddan} ${isRtl ? 'فدان' : 'feddan'}</td>
                     <td>${formatNumber(f.price)} EGP</td>
                     <td>
                       <span class="badge ${f.status === 'approved' ? 'badge--success' : f.status === 'pending_review' ? 'badge--warning' : 'badge--danger'}">
-                        ${f.status}
+                        ${statusLabel(f.status, isRtl)}
                       </span>
                     </td>
-                    <td>${f.is_featured ? '★ Yes' : 'No'}</td>
+                    <td>${f.is_featured ? (isRtl ? '★ نعم' : '★ Yes') : (isRtl ? 'لا' : 'No')}</td>
                     <td>
                       <div class="cluster" style="gap: 4px;">
                         ${f.status !== 'approved' ? `
@@ -334,10 +335,10 @@ export function renderAdminDashboard({ lang = 'en', user, metrics = {}, farms = 
                   <tr>
                     <td><strong>${escapeHtml(r.title_en)}</strong></td>
                     <td>${escapeHtml(r.gov_name_en)}</td>
-                    <td>${r.area_feddan} Feddan</td>
+                    <td>${r.area_feddan} ${isRtl ? 'فدان' : 'Feddan'}</td>
                     <td>${escapeHtml(r.contact_name)} (<span dir="ltr" class="phone-number" style="direction: ltr !important; unicode-bidi: isolate !important; display: inline-block;">&lrm;${escapeHtml(r.contact_phone)}</span>)</td>
                     <td><span class="badge badge--info">${r.proposals_count}</span></td>
-                    <td><span class="badge badge--success">${r.status}</span></td>
+                    <td><span class="badge badge--success">${statusLabel(r.status, isRtl)}</span></td>
                   </tr>
                 `).join('')}
               </tbody>
@@ -370,7 +371,7 @@ export function renderAdminDashboard({ lang = 'en', user, metrics = {}, farms = 
                     <td>${p.equity_share_percent}%</td>
                     <td>${escapeHtml(p.contact_name)}</td>
                     <td><span class="badge badge--info">${p.applicants_count}</span></td>
-                    <td><span class="badge badge--success">${p.status}</span></td>
+                    <td><span class="badge badge--success">${statusLabel(p.status, isRtl)}</span></td>
                   </tr>
                 `).join('')}
               </tbody>
@@ -398,7 +399,7 @@ export function renderAdminDashboard({ lang = 'en', user, metrics = {}, farms = 
                       <td><strong>${escapeHtml(q.full_name)}</strong><br><span dir="ltr" class="phone-number" style="direction: ltr !important; unicode-bidi: isolate !important; display: inline-block;">&lrm;${escapeHtml(q.phone)}</span></td>
                       <td>${formatNumber(q.available_cash)} EGP</td>
                       <td>${escapeHtml(q.exchange_asset_type)}</td>
-                      <td><span class="badge badge--info">${q.status}</span></td>
+                      <td><span class="badge badge--info">${statusLabel(q.status, isRtl)}</span></td>
                     </tr>
                   `).join('')}
                 </tbody>
@@ -419,10 +420,10 @@ export function renderAdminDashboard({ lang = 'en', user, metrics = {}, farms = 
                 <tbody>
                   ${quickSell.map(q => `
                     <tr>
-                      <td><strong>${escapeHtml(q.farm_name)}</strong><br>${q.area_feddan} feddan</td>
+                      <td><strong>${escapeHtml(q.farm_name)}</strong><br>${q.area_feddan} ${isRtl ? 'فدان' : 'feddan'}</td>
                       <td>${escapeHtml(q.full_name)}<br><span dir="ltr" class="phone-number" style="direction: ltr !important; unicode-bidi: isolate !important; display: inline-block;">&lrm;${escapeHtml(q.phone)}</span></td>
                       <td>${formatNumber(q.asking_price)} EGP</td>
-                      <td><span class="badge badge--warning">${q.status}</span></td>
+                      <td><span class="badge badge--warning">${statusLabel(q.status, isRtl)}</span></td>
                     </tr>
                   `).join('')}
                 </tbody>
@@ -454,9 +455,9 @@ export function renderAdminDashboard({ lang = 'en', user, metrics = {}, farms = 
                     <td><strong>${escapeHtml(u.full_name)}</strong></td>
                     <td>${escapeHtml(u.email)}</td>
                     <td>${escapeHtml(u.mobile_number || '—')}</td>
-                    <td><span class="badge badge--info">${u.account_type}</span></td>
-                    <td><strong>${escapeHtml(u.role_name || u.role_slug)}</strong></td>
-                    <td><span class="badge badge--success">${u.is_active ? 'Active' : 'Inactive'}</span></td>
+                    <td><span class="badge badge--info">${accountTypeLabel(u.account_type, isRtl)}</span></td>
+                    <td><strong>${roleLabel(u.role_slug, isRtl)}</strong></td>
+                    <td><span class="badge badge--success">${u.is_active ? (isRtl ? 'نشط' : 'Active') : (isRtl ? 'غير نشط' : 'Inactive')}</span></td>
                   </tr>
                 `).join('')}
               </tbody>
@@ -467,17 +468,17 @@ export function renderAdminDashboard({ lang = 'en', user, metrics = {}, farms = 
 
         <section id="tab-suppliers" class="tab-section"><div class="card stack" style="padding:var(--space-6);background:#fff">
           <h2>${isRtl?'مراجعة الموردين':'Supplier review'}</h2>
-          ${suppliers.map(item=>`<div style="border-top:1px solid var(--color-border);padding:1rem 0"><strong>${escapeHtml(item.company_name_ar || item.company_name_en)}</strong> · ${escapeHtml(item.category_slug || '')} · ${escapeHtml(item.status || '')}<div>${escapeHtml(item.description_ar || item.description_en || '')}</div><div>${['active','rejected','suspended','pending_review'].map(st=>`<button class="btn btn--sm btn--outline admin-status-btn" data-resource="suppliers" data-id="${item.id}" data-status="${st}">${st}</button>`).join(' ')}</div></div>`).join('') || `<p>${isRtl?'لا توجد عناصر':'No items'}</p>`}
+          ${suppliers.map(item=>`<div style="border-top:1px solid var(--color-border);padding:1rem 0"><strong>${escapeHtml(item.company_name_ar || item.company_name_en)}</strong> · ${escapeHtml(item.category_slug || '')} · ${statusLabel(item.status, isRtl)}<div>${escapeHtml(item.description_ar || item.description_en || '')}</div><div>${['active','rejected','suspended','pending_review'].map(st=>`<button class="btn btn--sm btn--outline admin-status-btn" data-resource="suppliers" data-id="${item.id}" data-status="${st}">${statusLabel(st, isRtl)}</button>`).join(' ')}</div></div>`).join('') || `<p>${isRtl?'لا توجد عناصر':'No items'}</p>`}
         </div></section>
         <section id="tab-human-resources" class="tab-section"><div class="card stack" style="padding:var(--space-6);background:#fff">
           <h2>${isRtl?'مراجعة الكوادر':'HR review'}</h2>
-          ${humanResources.map(item=>`<div style="border-top:1px solid var(--color-border);padding:1rem 0"><strong>${escapeHtml(item.full_name_ar || item.full_name_en)}</strong> · ${escapeHtml(item.category_slug || '')} · ${escapeHtml(item.status || '')} · ${item.public_consent ? (isRtl?'موافقة نشر':'public consent') : (isRtl?'خاص':'private')}<div>${escapeHtml(item.bio_ar || item.bio_en || '')}</div><div>${['active','rejected','suspended','pending_review'].map(st=>`<button class="btn btn--sm btn--outline admin-status-btn" data-resource="human-resources" data-id="${item.id}" data-status="${st}">${st}</button>`).join(' ')}</div></div>`).join('') || `<p>${isRtl?'لا توجد عناصر':'No items'}</p>`}
+          ${humanResources.map(item=>`<div style="border-top:1px solid var(--color-border);padding:1rem 0"><strong>${escapeHtml(item.full_name_ar || item.full_name_en)}</strong> · ${escapeHtml(item.category_slug || '')} · ${statusLabel(item.status, isRtl)} · ${item.public_consent ? (isRtl?'موافقة نشر':'public consent') : (isRtl?'خاص':'private')}<div>${escapeHtml(item.bio_ar || item.bio_en || '')}</div><div>${['active','rejected','suspended','pending_review'].map(st=>`<button class="btn btn--sm btn--outline admin-status-btn" data-resource="human-resources" data-id="${item.id}" data-status="${st}">${statusLabel(st, isRtl)}</button>`).join(' ')}</div></div>`).join('') || `<p>${isRtl?'لا توجد عناصر':'No items'}</p>`}
         </div></section>
         <section id="tab-reports" class="tab-section"><div class="card stack" style="padding:var(--space-6);background:#fff">
           <h2>${isRtl?'البلاغات':'Reports'}</h2>
-          ${reports.map(item=>`<div style="border-top:1px solid var(--color-border);padding:1rem 0"><strong>${escapeHtml(item.resource_type)} #${escapeHtml(item.resource_id)}</strong> · ${escapeHtml(item.reason)} · ${escapeHtml(item.status)}<div>${escapeHtml(item.details || '')}</div><div>${['reviewing','resolved','dismissed'].map(st=>`<button class="btn btn--sm btn--outline admin-status-btn" data-resource="reports" data-id="${item.id}" data-status="${st}">${st}</button>`).join(' ')}</div></div>`).join('') || `<p>${isRtl?'لا توجد بلاغات':'No reports'}</p>`}
+          ${reports.map(item=>`<div style="border-top:1px solid var(--color-border);padding:1rem 0"><strong>${escapeHtml(item.resource_type)} #${escapeHtml(item.resource_id)}</strong> · ${escapeHtml(item.reason)} · ${statusLabel(item.status, isRtl)}<div>${escapeHtml(item.details || '')}</div><div>${['reviewing','resolved','dismissed'].map(st=>`<button class="btn btn--sm btn--outline admin-status-btn" data-resource="reports" data-id="${item.id}" data-status="${st}">${statusLabel(st, isRtl)}</button>`).join(' ')}</div></div>`).join('') || `<p>${isRtl?'لا توجد بلاغات':'No reports'}</p>`}
           <h2>${isRtl?'الاستفسارات':'Inquiries'}</h2>
-          ${inquiries.map(item=>`<div style="border-top:1px solid var(--color-border);padding:1rem 0"><strong>${escapeHtml(item.name || '')}</strong> · ${escapeHtml(item.status || '')}<div>${escapeHtml(item.message || '')}</div><div>${['contacted','closed'].map(st=>`<button class="btn btn--sm btn--outline admin-status-btn" data-resource="inquiries" data-id="${item.id}" data-status="${st}">${st}</button>`).join(' ')}</div></div>`).join('') || `<p>${isRtl?'لا توجد استفسارات':'No inquiries'}</p>`}
+          ${inquiries.map(item=>`<div style="border-top:1px solid var(--color-border);padding:1rem 0"><strong>${escapeHtml(item.name || '')}</strong> · ${statusLabel(item.status, isRtl)}<div>${escapeHtml(item.message || '')}</div><div>${['contacted','closed'].map(st=>`<button class="btn btn--sm btn--outline admin-status-btn" data-resource="inquiries" data-id="${item.id}" data-status="${st}">${statusLabel(st, isRtl)}</button>`).join(' ')}</div></div>`).join('') || `<p>${isRtl?'لا توجد استفسارات':'No inquiries'}</p>`}
         </div></section>
         <section id="tab-audit" class="tab-section"><div class="card stack" style="padding:var(--space-6);background:#fff">
           <h2>${isRtl?'سجل التدقيق الأمني':'Security audit log'}</h2>

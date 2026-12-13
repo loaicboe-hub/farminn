@@ -1,4 +1,5 @@
 import { escapeHtml } from '../../foundation/security/input-sanitizer.mjs';
+import { roleLabel, statusLabel } from '../utils/labels.mjs';
 
 function formatEgp(val) {
   if (!val) return '0';
@@ -1881,7 +1882,7 @@ export function renderUserDashboardPage({ lang, user, data = {} }) {
     <div style="background: var(--color-surface-alt); border-bottom: 1px solid var(--color-border); padding-block: var(--space-8);">
       <div class="container cluster" style="justify-content: space-between; align-items: center;">
         <div>
-          <span class="badge badge--primary">${user.role_name || user.account_type}</span>
+          <span class="badge badge--primary">${roleLabel(user.role_slug || user.account_type, isRtl)}</span>
           <h1 style="font-size: 2.2rem; font-weight: 800; color: var(--color-secondary); margin: 6px 0 2px;">
             ${isRtl ? 'مرحباً،' : 'Welcome,'} ${escapeHtml(user.full_name)}
           </h1>
@@ -1953,7 +1954,7 @@ export function renderUserDashboardPage({ lang, user, data = {} }) {
                   <td>${formatEgp(f.price)} EGP</td>
                   <td>
                     <span class="badge ${f.status === 'approved' ? 'badge--success' : 'badge--warning'}">
-                      ${f.status}
+                      ${statusLabel(f.status, isRtl)}
                     </span>
                   </td>
                   <td>${f.view_count || 0}</td>

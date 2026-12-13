@@ -7,6 +7,8 @@ import {
 } from '../src/parity/validation.mjs';
 import { renderShell } from '../src/views/layout.mjs';
 import { renderHomePage, renderSignInPage, renderResetPasswordPage } from '../src/views/pages.mjs';
+import { renderAdminDashboard } from '../src/views/admin-view.mjs';
+import { roleLabel, statusLabel, purposeLabel } from '../src/utils/labels.mjs';
 import {
   renderSupplierApplyPage, renderHrApplyPage, renderStaticParityPage
 } from '../src/views/parity-pages.mjs';
@@ -59,6 +61,25 @@ test('reset-password page renders the form with a token and an invalid-link noti
   assert.doesNotMatch(withoutToken, /<form id="reset-form"/);
   assert.match(renderSignInPage({ lang: 'ar' }), /forgot-form/);
   assert.match(renderSignInPage({ lang: 'en' }), /\/api\/auth\/forgot-password/);
+});
+
+test('data-driven labels translate roles, statuses and purposes', () => {
+  assert.equal(roleLabel('buyer', true), 'مشتري / مستثمر');
+  assert.equal(roleLabel('super_admin', false), 'Super Administrator');
+  assert.equal(statusLabel('pending_review', true), 'قيد المراجعة');
+  assert.equal(statusLabel('approved', false), 'Approved');
+  assert.equal(purposeLabel('rent', true), 'للإيجار');
+  assert.equal(statusLabel('some_future_status', true), 'some_future_status');
+  const adminAr = renderAdminDashboard({
+    lang: 'ar',
+    user: { full_name: 'Test Admin', role_slug: 'super_admin' },
+    users: [{ full_name: 'Portal Test', email: 'portaltest@example.com', mobile_number: '+201012345678', account_type: 'buyer', role_slug: 'buyer', is_active: 1 }]
+  });
+  assert.match(adminAr, /مسؤول عام/);
+  assert.match(adminAr, /مشتري \/ مستثمر/);
+  assert.match(adminAr, /نشط/);
+  assert.doesNotMatch(adminAr, /Buyer \/ Investor/);
+  assert.doesNotMatch(adminAr, />Active</);
 });
 
 test('parity pages render application and legal content', () => {
